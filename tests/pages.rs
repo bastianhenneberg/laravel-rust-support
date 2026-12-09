@@ -29,10 +29,6 @@ fn application() -> std::io::Result<(tempfile::TempDir, PathBuf)> {
     Ok((base, js))
 }
 
-fn read(js: &Path, path: &str) -> String {
-    fs::read_to_string(js.join(path)).unwrap()
-}
-
 #[test]
 fn the_pages_say_what_they_need_and_where_they_go() {
     assert_eq!(PAGES.command(), "laravel support:ui");
@@ -72,7 +68,7 @@ fn the_pages_are_written_with_a_line_that_says_where_they_come_from() {
              resources/js/vendor/support."
         )
     );
-    let page = read(&js, "pages/vendor/support/Example.tsx");
+    let page = fs::read_to_string(js.join("pages/vendor/support/Example.tsx")).unwrap();
     assert_eq!(
         page.lines().next().unwrap(),
         format!(
@@ -108,10 +104,17 @@ fn an_older_copy_is_replaced_and_what_it_had_more_is_removed() {
 
     PAGES.write(&js).unwrap();
 
-    assert!(read(&js, "pages/vendor/support/Example.tsx").contains(VERSION));
+    assert!(
+        fs::read_to_string(js.join("pages/vendor/support/Example.tsx"))
+            .unwrap()
+            .contains(VERSION)
+    );
     assert!(!js.join("pages/vendor/support/old").exists());
     assert!(js.join("vendor/support/mine").is_dir());
-    assert_eq!(read(&js, "vendor/support/notes.ts"), "// the application's own");
+    assert_eq!(
+        fs::read_to_string(js.join("vendor/support/notes.ts")).unwrap(),
+        "// the application's own"
+    );
 }
 
 #[test]
@@ -146,7 +149,10 @@ fn a_file_of_the_applications_own_is_not_replaced() {
             js.join("vendor/support/frame.tsx").display()
         )
     );
-    assert_eq!(read(&js, "vendor/support/frame.tsx"), "// mine");
+    assert_eq!(
+        fs::read_to_string(js.join("vendor/support/frame.tsx")).unwrap(),
+        "// mine"
+    );
     assert!(!js.join("pages/vendor/support").exists());
 }
 
@@ -364,15 +370,15 @@ fn a_page_outside_the_package_folders_is_refused() {
 }
 
 /// Takes every right from `folder` while `test` runs, and gives them back. `None` for root, whom no right stops.
-fn locked<T>(folder: &Path, test: impl FnOnce() -> T) -> Option<T> {
+fn locked<T>(folder: &Path, test: impl FnOnce() -> T) -> std::io::Result<Option<T>> {
     use std::os::unix::fs::PermissionsExt as _;
 
-    fs::set_permissions(folder, fs::Permissions::from_mode(0o000)).unwrap();
+    fs::set_permissions(folder, fs::Permissions::from_mode(0o000))?;
     let locked = fs::read_dir(folder).is_err();
     let result = locked.then(test);
-    fs::set_permissions(folder, fs::Permissions::from_mode(0o755)).unwrap();
+    fs::set_permissions(folder, fs::Permissions::from_mode(0o755))?;
 
-    result
+    Ok(result)
 }
 
 #[test]
@@ -380,7 +386,7 @@ fn a_folder_on_the_way_that_cannot_be_read_stops_the_writing() {
     let (_base, js) = application().unwrap();
     fs::create_dir_all(js.join("pages/vendor")).unwrap();
 
-    let Some(result) = locked(&js.join("pages/vendor"), || PAGES.write(&js)) else {
+    let Some(result) = locked(&js.join("pages/vendor"), || PAGES.write(&js)).unwrap() else {
         return;
     };
 
@@ -406,7 +412,7 @@ fn a_folder_that_cannot_be_read_while_tidying_says_where() {
     let (_base, js) = application().unwrap();
     fs::create_dir_all(js.join("vendor/support/old")).unwrap();
 
-    let Some(result) = locked(&js.join("vendor/support/old"), || PAGES.write(&js)) else {
+    let Some(result) = locked(&js.join("vendor/support/old"), || PAGES.write(&js)).unwrap() else {
         return;
     };
 
