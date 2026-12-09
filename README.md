@@ -71,7 +71,7 @@ pub fn assert_ui_current(resources_js: impl AsRef<std::path::Path>) {
 }
 ```
 
-`pages!` reads each file when the package compiles, and takes the crate's name and version from Cargo. Every file the application gets begins with a line that names the package and its version; the command replaces and removes only files with that line.
+`pages!` reads each file when the package compiles, and takes the crate's name and version from Cargo. Every file the application gets begins with a line that names the package and its version; the command replaces and removes only files with that line. A path outside the package's two folders, `pages/vendor/<name>/` and `vendor/<name>/`, or one with `..`, doesn't compile.
 
 It writes nothing, and says what to do, while
 

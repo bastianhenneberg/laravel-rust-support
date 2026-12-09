@@ -71,7 +71,7 @@ pub fn assert_ui_current(resources_js: impl AsRef<std::path::Path>) {
 }
 ```
 
-`pages!` liest jede Datei, wenn das Paket kompiliert, und nimmt Name und Version des Crates von Cargo. Jede Datei, die die Anwendung bekommt, beginnt mit einer Zeile, die Paket und Version nennt. Der Befehl ersetzt und löscht nur Dateien mit dieser Zeile.
+`pages!` liest jede Datei, wenn das Paket kompiliert, und nimmt Name und Version des Crates von Cargo. Jede Datei, die die Anwendung bekommt, beginnt mit einer Zeile, die Paket und Version nennt. Der Befehl ersetzt und löscht nur Dateien mit dieser Zeile. Ein Pfad außerhalb der zwei Ordner des Pakets, `pages/vendor/<name>/` und `vendor/<name>/`, oder einer mit `..` kompiliert nicht.
 
 Er schreibt nichts und sagt, was zu tun ist, solange
 

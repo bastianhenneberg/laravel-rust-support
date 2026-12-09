@@ -96,12 +96,37 @@ const SHADCN_FOLDER: &str = "components/ui";
 impl Pages {
     /// The pages of `package` in `version`: each file by its path below `resources/js` and its contents.
     /// [`pages!`](crate::pages!) fills them in for the crate it is written in.
+    ///
+    /// # Panics
+    ///
+    /// When a path doesn't lie below the package's two folders, `pages/vendor/<name>/` and `vendor/<name>/`, or
+    /// holds an empty part, `.` or `..`: the command writes only there. In a `const`, as with `pages!`, the package
+    /// doesn't compile:
+    ///
+    /// ```
+    /// # use laravel_rust_support::Pages;
+    /// const PAGES: Pages = Pages::new("laravel-rust-api-tokens", "1.0.0", &[("vendor/api-tokens/ui.tsx", "")]);
+    /// ```
+    ///
+    /// ```compile_fail
+    /// # use laravel_rust_support::Pages;
+    /// const PAGES: Pages = Pages::new("laravel-rust-api-tokens", "1.0.0", &[("vendor/api-tokens/../app.tsx", "")]);
+    /// ```
     #[must_use]
     pub const fn new(
         package: &'static str,
         version: &'static str,
         files: &'static [(&'static str, &'static str)],
     ) -> Self {
+        let mut index = 0;
+        while index < files.len() {
+            assert!(
+                in_the_package_folders(package, files[index].0),
+                "a page's path lies below pages/vendor/<name>/ or vendor/<name>/, without an empty part, `.` or `..`"
+            );
+            index += 1;
+        }
+
         Self {
             package,
             version,
@@ -515,6 +540,64 @@ impl Error for Refusal {
             Self::MissingComponents { .. } | Self::InTheWay { .. } => None,
         }
     }
+}
+
+/// Whether `path` lies below one of the two folders of `package`, through plain names only.
+const fn in_the_package_folders(package: &str, path: &str) -> bool {
+    let name = match after(package.as_bytes(), b"laravel-rust-") {
+        Some(name) => name,
+        None => package.as_bytes(),
+    };
+    let below_vendor = match after(path.as_bytes(), b"pages/vendor/") {
+        Some(rest) => rest,
+        None => match after(path.as_bytes(), b"vendor/") {
+            Some(rest) => rest,
+            None => return false,
+        },
+    };
+    match after(below_vendor, name) {
+        Some(below_name) => match after(below_name, b"/") {
+            Some(below_folder) => plain_names(below_folder),
+            None => false,
+        },
+        None => false,
+    }
+}
+
+/// What follows `prefix` in `bytes`, if they begin with it.
+const fn after<'a>(bytes: &'a [u8], prefix: &[u8]) -> Option<&'a [u8]> {
+    if bytes.len() < prefix.len() {
+        return None;
+    }
+    let mut index = 0;
+    while index < prefix.len() {
+        if bytes[index] != prefix[index] {
+            return None;
+        }
+        index += 1;
+    }
+
+    Some(bytes.split_at(prefix.len()).1)
+}
+
+/// Whether every part of `path` between slashes is a plain name: not empty, not `.` or `..`, without a backslash.
+const fn plain_names(path: &[u8]) -> bool {
+    let mut start = 0;
+    let mut index = 0;
+    while index <= path.len() {
+        if index == path.len() || path[index] == b'/' {
+            let part = index - start;
+            if part == 0 || (part <= 2 && path[start] == b'.' && (part == 1 || path[start + 1] == b'.')) {
+                return false;
+            }
+            start = index + 1;
+        } else if path[index] == b'\\' {
+            return false;
+        }
+        index += 1;
+    }
+
+    true
 }
 
 /// What is at `path`, if anything. Below a file there is nothing, so the file itself is named as in the way.

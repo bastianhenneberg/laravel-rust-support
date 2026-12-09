@@ -318,3 +318,41 @@ fn the_debug_output_names_the_files_without_their_contents() {
     assert_eq!(PAGES.package(), "laravel-rust-support");
     assert_eq!(PAGES.version(), VERSION);
 }
+
+#[test]
+fn a_page_may_lie_deeper_in_the_package_folders() {
+    let pages = Pages::new(
+        "laravel-rust-support",
+        VERSION,
+        &[
+            ("pages/vendor/support/settings/tokens/Index.tsx", ""),
+            ("vendor/support/.hidden.ts", ""),
+        ],
+    );
+
+    assert_eq!(pages.folders(), ["pages/vendor/support", "vendor/support"]);
+}
+
+#[test]
+fn a_page_outside_the_package_folders_is_refused() {
+    let outside = [
+        "/tmp/Example.tsx",
+        "pages/vendor/support/../../../app.tsx",
+        "vendor/support/./frame.tsx",
+        "vendor/support//frame.tsx",
+        "vendor/support/",
+        "vendor/support",
+        "vendor/supporting/frame.tsx",
+        "vendor/other/frame.tsx",
+        "pages/support/Example.tsx",
+        "vendor/support/..",
+        "vendor/support\\..\\app.tsx",
+    ];
+
+    for path in outside {
+        let files: &'static [(&'static str, &'static str)] = Box::leak(Box::new([(path, "")]));
+        let built = std::panic::catch_unwind(|| Pages::new("laravel-rust-support", VERSION, files));
+
+        assert!(built.is_err(), "{path}");
+    }
+}
