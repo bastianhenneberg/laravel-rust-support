@@ -12,16 +12,20 @@ crate keeps one copy of it.
 ### Added
 
 - `Pages` and `pages!`: write a package's frontend pages into an application's `resources/js` and check that the
-  application's copy is current, as the packages' `<name>:ui` commands and `assert_ui_current` did. A file where a
-  folder goes is now named as in the way, where the packages failed reading below it, and `outdated` counts a page
-  reached through a symbolic link as outdated, which the command refuses to write through, where the packages
-  followed the link.
-  `Refusal` says why in English; `Obstacle` and `Action` name each reason as a value, so a package that prints in
-  other languages, as the sign-in package does, keeps its own sentences.
-  `Pages`' debug output names each file by its path and length, not its contents, which would fill a log line or a
-  test's failure with every page.
-  `Pages::new` takes only paths below the package's two folders, through plain names: an absolute path or one with
-  `..` would have been written outside them, and with `pages!` in a `const` such a path doesn't compile.
+  application's copy is current, as the packages' `<name>:ui` commands and `assert_ui_current` did, with the same
+  words. Where it differs from what the packages did:
+  - A file where a folder goes is named as in the way; the packages failed reading below it.
+  - A folder that can't be read is reported; four packages' checks passed over it.
+  - A file that can't be read, written or removed comes back as `Refusal::Io`, for the command to print, instead of
+    failing the command with an error of the framework.
+  - `outdated` counts a page reached through a symbolic link as outdated, as the command won't write through it; the
+    packages followed the link.
+  - `Pages::new` takes only paths below the package's two folders, through plain names: an absolute path or one with
+    `..` would have been written outside them. With `pages!` in a `const`, such a path doesn't compile.
+  - `Refusal` says why in English; `Obstacle` and `Action` name each reason as a value, so a package that prints in
+    other languages, as the sign-in package does, keeps its own sentences.
+  - The debug output of `Pages` names each file by its path and length, not its contents, which would fill a log
+    line or a test's failure with every page.
 - `is_secret_name`, `SecretNames` and `REMOVED`: one list of secret names for the packages' logs and records, the
   union of the four lists in the audit log, the MCP log, the monitor and the developer tools: a name one of them kept
   out stays out with each of them, and a test holds the list to that. So each package keeps out more than before:
