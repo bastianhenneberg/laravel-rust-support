@@ -1,7 +1,7 @@
 //! Whom a rate limit counts.
 
 use std::fmt;
-use std::net::{IpAddr, Ipv6Addr};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 
 /// Whom a rate limit counts: an IPv4 address as it is, an IPv6 address by its /64.
 ///
@@ -21,6 +21,9 @@ use std::net::{IpAddr, Ipv6Addr};
 /// # Ok::<(), std::net::AddrParseError>(())
 /// ```
 ///
+/// The key is written as Rust writes an address, the shortest way (`2001:db8::/64`); a package that counted by the
+/// /64 with a key of its own before may have written it otherwise, so its limits start again once.
+///
 /// Pass the address the framework trusts, `request.ip()`, which already looks through the application's proxies.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ClientKey(IpAddr);
@@ -31,6 +34,18 @@ impl From<IpAddr> for ClientKey {
             IpAddr::V6(ip) => Self(IpAddr::V6(Ipv6Addr::from_bits(ip.to_bits() & PREFIX_64))),
             ipv4 @ IpAddr::V4(_) => Self(ipv4),
         }
+    }
+}
+
+impl From<Ipv4Addr> for ClientKey {
+    fn from(ip: Ipv4Addr) -> Self {
+        Self::from(IpAddr::V4(ip))
+    }
+}
+
+impl From<Ipv6Addr> for ClientKey {
+    fn from(ip: Ipv6Addr) -> Self {
+        Self::from(IpAddr::V6(ip))
     }
 }
 
@@ -76,5 +91,14 @@ mod tests {
 
         assert_eq!(ClientKey::from(one), ClientKey::from(other));
         assert_ne!(ClientKey::from(one), ClientKey::from(next));
+    }
+
+    #[test]
+    fn a_v4_or_v6_address_gives_the_key_its_ip_addr_gives() {
+        let v4 = Ipv4Addr::new(203, 0, 113, 5);
+        let v6 = Ipv6Addr::new(0x2001, 0xdb8, 1, 2, 0xaaaa, 0, 0, 1);
+
+        assert_eq!(ClientKey::from(v4), ClientKey::from(IpAddr::V4(v4)));
+        assert_eq!(ClientKey::from(v6), ClientKey::from(IpAddr::V6(v6)));
     }
 }

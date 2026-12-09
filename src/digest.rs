@@ -14,11 +14,14 @@ use subtle::ConstantTimeEq;
 ///     "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
 /// );
 /// ```
+#[must_use]
 pub fn sha256_hex(secret: impl AsRef<[u8]>) -> String {
     hex::encode(Sha256::digest(secret))
 }
 
 /// Whether two hashes are the same, in a time that doesn't tell how much of them matched.
+///
+/// Only their lengths tell in the time, which is no secret: every hash of [`sha256_hex`] has 64 characters.
 ///
 /// ```
 /// use laravel_rust_support::{same_hash, sha256_hex};

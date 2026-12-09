@@ -29,5 +29,7 @@ crate keeps one copy of it.
   `api_key_id`), the audit log's `idempotency_key`, the MCP log's and the audit log's words such as `pin` and
   `privateKey`. `sessid` (`PHPSESSID`) is new to all of them. An application adds parts of names with `also` and
   takes out whole names, compared word by word, with `except`.
-- `ClientKey`: whom a rate limit counts, an IPv6 client by its /64.
+- `ClientKey`: whom a rate limit counts, an IPv6 client by its /64, from an `IpAddr`, `Ipv4Addr` or `Ipv6Addr`. Its
+  key is written the shortest way (`2001:db8::/64`), so the sign-in package's limits, whose own key wrote every group
+  (`2001:db8:0:0::/64`), start again once when it moves over.
 - `sha256_hex` and `same_hash`: how a random secret is stored and compared in constant time.
