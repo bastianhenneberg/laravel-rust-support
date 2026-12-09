@@ -1,5 +1,8 @@
 //! Writing a package's pages into an application, with this crate standing in for the package: its pages are the two
-//! files in `resources/js`, which no published crate contains.
+//! files in `resources/js`, which no published crate contains. They build symbolic links and take rights away as Unix
+//! does them, and run where CI runs, on Linux.
+
+#![cfg(unix)]
 
 use std::fs;
 use std::os::unix::fs::symlink;

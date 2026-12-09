@@ -145,7 +145,7 @@ Ein schneller Hash genügt für ein Geheimnis mit mindestens 112 zufälligen Bit
 
 ## Grenzen
 
-- `Pages` schreibt über `std::fs` und verlässt sich darauf, dass `rename` eine Datei in einem Schritt ersetzt. Das gilt unter Linux, macOS und Windows innerhalb eines Dateisystems.
+- `Pages` schreibt über `std::fs` und verlässt sich darauf, dass `rename` eine Datei in einem Schritt ersetzt. Das gilt unter Linux, macOS und Windows innerhalb eines Dateisystems. Seine Tests laufen unter Linux.
 - Geheimnis-Namen sind englisch. Ein Feld in einer anderen Sprache, etwa `passwort`, wird nur über `also` erkannt.
 
 ## Entwickeln

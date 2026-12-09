@@ -145,7 +145,7 @@ A fast hash is enough for a secret with at least 112 random bits ([NIST SP 800-6
 
 ## Limitations
 
-- `Pages` writes through `std::fs` and relies on `rename` replacing a file in one step, as it does on Linux, macOS and Windows on one file system.
+- `Pages` writes through `std::fs` and relies on `rename` replacing a file in one step, as it does on Linux, macOS and Windows on one file system. Its tests run on Linux.
 - Secret names are English. A field named in another language, such as `passwort`, is found only through `also`.
 
 ## Developing
