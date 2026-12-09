@@ -413,3 +413,23 @@ fn a_folder_that_cannot_be_read_while_tidying_says_where() {
     assert_eq!(action, Action::Read);
     assert_eq!(path, js.join("vendor/support"));
 }
+
+#[test]
+fn a_symbolic_link_to_a_current_copy_is_outdated_as_the_command_would_not_write_through_it() {
+    let (base, js) = application().unwrap();
+    let elsewhere = base.path().join("elsewhere/resources/js");
+    fs::create_dir_all(elsewhere.join("components/ui")).unwrap();
+    for name in ["badge", "button"] {
+        fs::write(elsewhere.join(format!("components/ui/{name}.tsx")), "").unwrap();
+    }
+    PAGES.write(&elsewhere).unwrap();
+    PAGES.write(&js).unwrap();
+    fs::remove_file(js.join("vendor/support/frame.tsx")).unwrap();
+    symlink(
+        elsewhere.join("vendor/support/frame.tsx"),
+        js.join("vendor/support/frame.tsx"),
+    )
+    .unwrap();
+
+    assert_eq!(PAGES.outdated(&js), ["vendor/support/frame.tsx"]);
+}

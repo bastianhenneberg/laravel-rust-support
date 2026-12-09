@@ -13,7 +13,9 @@ crate keeps one copy of it.
 
 - `Pages` and `pages!`: write a package's frontend pages into an application's `resources/js` and check that the
   application's copy is current, as the packages' `<name>:ui` commands and `assert_ui_current` did. A file where a
-  folder goes is now named as in the way, where the packages failed reading below it.
+  folder goes is now named as in the way, where the packages failed reading below it, and `outdated` counts a page
+  reached through a symbolic link as outdated, which the command refuses to write through, where the packages
+  followed the link.
   `Refusal` says why in English; `Obstacle` and `Action` name each reason as a value, so a package that prints in
   other languages, as the sign-in package does, keeps its own sentences.
   `Pages`' debug output names each file by its path and length, not its contents, which would fill a log line or a

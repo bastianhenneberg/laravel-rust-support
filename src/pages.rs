@@ -225,7 +225,7 @@ impl Pages {
         let mut outdated: Vec<String> = self
             .files
             .iter()
-            .filter(|(path, contents)| fs::read_to_string(resources_js.join(path)).ok() != Some(self.written(contents)))
+            .filter(|(path, contents)| !self.is_current(resources_js, path, contents))
             .map(|(path, _)| (*path).to_owned())
             .collect();
         for folder in self.folders() {
@@ -302,6 +302,17 @@ impl Pages {
             self.version,
             self.command(),
         )
+    }
+
+    /// Whether the file at `path` is this version's, reached through no symbolic link, as the command writes it.
+    fn is_current(&self, resources_js: &Path, path: &str, contents: &str) -> bool {
+        let mut on_the_way = resources_js.to_path_buf();
+        let through_no_link = Path::new(path).components().all(|component| {
+            on_the_way.push(component);
+            fs::symlink_metadata(&on_the_way).is_ok_and(|metadata| !metadata.is_symlink())
+        });
+
+        through_no_link && fs::read_to_string(&on_the_way).ok() == Some(self.written(contents))
     }
 
     fn written_by_the_command(&self, path: &Path) -> bool {
