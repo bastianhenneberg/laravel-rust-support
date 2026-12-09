@@ -9,6 +9,9 @@ use laravel_rust_support::{Action, Obstacle, Pages, Refusal};
 
 const PAGES: Pages = laravel_rust_support::pages!["pages/vendor/support/Example.tsx", "vendor/support/frame.tsx",];
 
+/// A package with no file of its own in `vendor/<name>`.
+const ONLY_PAGES: Pages = laravel_rust_support::pages!["pages/vendor/support/Example.tsx"];
+
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// An application's `resources/js` in a folder of its own, with the shadcn/ui components the pages import.
@@ -355,4 +358,58 @@ fn a_page_outside_the_package_folders_is_refused() {
 
         assert!(built.is_err(), "{path}");
     }
+}
+
+/// Takes every right from `folder` while `test` runs, and gives them back. `None` for root, whom no right stops.
+fn locked<T>(folder: &Path, test: impl FnOnce() -> T) -> Option<T> {
+    use std::os::unix::fs::PermissionsExt as _;
+
+    fs::set_permissions(folder, fs::Permissions::from_mode(0o000)).unwrap();
+    let locked = fs::read_dir(folder).is_err();
+    let result = locked.then(test);
+    fs::set_permissions(folder, fs::Permissions::from_mode(0o755)).unwrap();
+
+    result
+}
+
+#[test]
+fn a_folder_on_the_way_that_cannot_be_read_stops_the_writing() {
+    let (_base, js) = application().unwrap();
+    fs::create_dir_all(js.join("pages/vendor")).unwrap();
+
+    let Some(result) = locked(&js.join("pages/vendor"), || PAGES.write(&js)) else {
+        return;
+    };
+
+    let Err(Refusal::Io { action, path, .. }) = result else {
+        panic!("{result:?}")
+    };
+    assert_eq!(action, Action::Read);
+    assert_eq!(path, js.join("pages/vendor/support"));
+}
+
+#[test]
+fn a_package_folder_without_a_file_is_left_alone() {
+    let (_base, js) = application().unwrap();
+
+    ONLY_PAGES.write(&js).unwrap();
+
+    assert!(js.join("pages/vendor/support/Example.tsx").exists());
+    assert!(!js.join("vendor/support").exists());
+}
+
+#[test]
+fn a_folder_that_cannot_be_read_while_tidying_says_where() {
+    let (_base, js) = application().unwrap();
+    fs::create_dir_all(js.join("vendor/support/old")).unwrap();
+
+    let Some(result) = locked(&js.join("vendor/support/old"), || PAGES.write(&js)) else {
+        return;
+    };
+
+    let Err(Refusal::Io { action, path, .. }) = result else {
+        panic!("{result:?}")
+    };
+    assert_eq!(action, Action::Read);
+    assert_eq!(path, js.join("vendor/support"));
 }
