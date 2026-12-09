@@ -15,7 +15,11 @@ crate keeps one copy of it.
   application's copy is current, as the packages' `<name>:ui` commands and `assert_ui_current` did. A file where a
   folder goes is now named as in the way, where the packages failed reading below it.
 - `is_secret_name`, `SecretNames` and `REMOVED`: one list of secret names for the packages' logs and records, the
-  union of the four lists in the audit log, the MCP log, the monitor and the developer tools. An application adds
-  parts of names with `also` and takes out whole names with `except`.
+  union of the four lists in the audit log, the MCP log, the monitor and the developer tools: a name one of them kept
+  out stays out with each of them, and a test holds the list to that. So each package keeps out more than before:
+  the monitor's and the developer tools' `session`, `api_key` and `private_key` anywhere in a name (`session_count`,
+  `api_key_id`), the audit log's `idempotency_key`, the MCP log's and the audit log's words such as `pin` and
+  `privateKey`. `sessid` (`PHPSESSID`) is new to all of them. An application adds parts of names with `also` and
+  takes out whole names, compared word by word, with `except`.
 - `ClientKey`: whom a rate limit counts, an IPv6 client by its /64.
 - `sha256_hex` and `same_hash`: how a random secret is stored and compared in constant time.

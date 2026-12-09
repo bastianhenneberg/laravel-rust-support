@@ -1,13 +1,15 @@
 //! Which names hold a secret, so that their values stay out of logs and records.
 //!
 //! The names follow Rails' `filter_parameters` and the OWASP Logging Cheat Sheet's data to exclude: passwords, keys,
-//! tokens, credentials, session ids and certificates (OWASP ASVS 4.0.3 V7.1.1).
+//! tokens, credentials, session ids and certificates (OWASP ASVS 4.0.3 V7.1.1). They are what the four packages that
+//! kept secrets out had each listed, taken together: a name one of them kept out stays out with all of them.
 
 /// What a secret's value becomes where a package keeps a record of it.
 pub const REMOVED: &str = "[removed]";
 
-/// Parts of a name that mark it as a secret wherever they appear, compared without regard to case.
-const SECRET_PARTS: [&str; 11] = [
+/// Parts of a name that mark it as a secret wherever they appear, compared without regard to case and with `-` and
+/// `.` read as `_`, so `X-Api-Key` holds `api_key` and `PHPSESSID` holds `sessid`.
+const SECRET_PARTS: [&str; 16] = [
     "passw",
     "passphrase",
     "secret",
@@ -19,11 +21,16 @@ const SECRET_PARTS: [&str; 11] = [
     "cookie",
     "certificate",
     "signature",
+    "session",
+    "sessid",
+    "api_key",
+    "apikey",
+    "private_key",
 ];
 
 /// Words that mark a name as a secret only as a whole word of it, so that `pinned` or `assault` stay readable.
-const SECRET_WORDS: [&str; 13] = [
-    "pwd", "apikey", "otp", "totp", "pin", "jwt", "salt", "ssn", "cvv", "cvc", "sid", "dsn", "mnemonic",
+const SECRET_WORDS: [&str; 12] = [
+    "pwd", "otp", "totp", "pin", "jwt", "salt", "ssn", "cvv", "cvc", "sid", "dsn", "mnemonic",
 ];
 
 /// Last words that mark a name as a secret, as in `api_key`, `privateKey` or `recovery_codes`, unless the word before
@@ -32,12 +39,11 @@ const SECRET_LAST_WORDS: [&str; 4] = ["key", "keys", "code", "codes"];
 
 /// Words before a last word of [`SECRET_LAST_WORDS`] that name something nobody keeps secret, such as `primary_key`
 /// or `zip_code`.
-const NOT_SECRET_BEFORE: [&str; 17] = [
+const NOT_SECRET_BEFORE: [&str; 16] = [
     "primary",
     "foreign",
     "sort",
     "cache",
-    "idempotency",
     "partition",
     "zip",
     "postal",
@@ -55,9 +61,9 @@ const NOT_SECRET_BEFORE: [&str; 17] = [
 /// Whether a field, header or parameter named `name` holds a secret.
 ///
 /// A name is split into words at anything but letters and digits and where a capital follows a small letter, so
-/// `X-Api-Key`, `api.key`, `api_key` and `apiKey` are the same name. It is a secret by a part (`passw`, `token`,
-/// `secret`, …), by a whole word (`pin`, `otp`, `jwt`, …), by its last word (`api_key`, `recovery_codes`, but not
-/// `primary_key` or `zip_code`), or as a session's id (`session`, `session_id`, but not `session_count`).
+/// `X-Api-Key`, `api.key`, `api_key` and `apiKey` are the same name. It is a secret by a part, wherever it appears
+/// (`passw`, `token`, `session`, `api_key`, …), by a whole word (`pin`, `otp`, `jwt`, …), or by its last word
+/// (`privateKey`, `recovery_codes`, but not `primary_key` or `zip_code`).
 ///
 /// ```
 /// use laravel_rust_support::is_secret_name;
@@ -65,13 +71,14 @@ const NOT_SECRET_BEFORE: [&str; 17] = [
 /// assert!(is_secret_name("password_confirmation"));
 /// assert!(is_secret_name("X-Api-Key"));
 /// assert!(is_secret_name("oneTimeCode"));
+/// assert!(is_secret_name("PHPSESSID"));
 /// assert!(!is_secret_name("primary_key"));
 /// assert!(!is_secret_name("pinned"));
 /// ```
 #[must_use]
 pub fn is_secret_name(name: &str) -> bool {
-    let lower = name.to_lowercase();
-    if SECRET_PARTS.iter().any(|part| lower.contains(part)) {
+    let joined = joined(name);
+    if SECRET_PARTS.iter().any(|part| joined.contains(part)) {
         return true;
     }
 
@@ -79,17 +86,12 @@ pub fn is_secret_name(name: &str) -> bool {
     if words.iter().any(|word| SECRET_WORDS.contains(&word.as_str())) {
         return true;
     }
-    let (before, last) = match words.as_slice() {
-        [.., before, last] => (Some(before.as_str()), last.as_str()),
-        [last] => (None, last.as_str()),
-        [] => return false,
-    };
-    match (before, last) {
-        (_, "session") | (Some("session"), "id" | "key") => true,
-        (before, last) if SECRET_LAST_WORDS.contains(&last) => {
-            !before.is_some_and(|before| NOT_SECRET_BEFORE.contains(&before))
+    match words.as_slice() {
+        [.., before, last] => {
+            SECRET_LAST_WORDS.contains(&last.as_str()) && !NOT_SECRET_BEFORE.contains(&before.as_str())
         }
-        _ => false,
+        [last] => SECRET_LAST_WORDS.contains(&last.as_str()),
+        [] => false,
     }
 }
 
@@ -102,7 +104,7 @@ pub fn is_secret_name(name: &str) -> bool {
 ///
 /// assert!(secrets.is_secret("customer_IBAN"));
 /// assert!(secrets.is_secret("password"));
-/// assert!(!secrets.is_secret("password_reset"));
+/// assert!(!secrets.is_secret("passwordReset"));
 /// ```
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SecretNames {
@@ -112,33 +114,47 @@ pub struct SecretNames {
 
 impl SecretNames {
     /// Parts of names that are secrets in this application besides the usual ones, such as `iban`: matched anywhere
-    /// in a name, without regard to case.
+    /// in a name, without regard to case and with `-` and `.` read as `_`. An empty part is left out, as it would
+    /// match every name.
     #[must_use]
     pub fn also(mut self, parts: impl IntoIterator<Item = impl Into<String>>) -> Self {
-        self.also
-            .extend(parts.into_iter().map(|part| part.into().to_lowercase()));
+        self.also.extend(
+            parts
+                .into_iter()
+                .map(|part| joined(&part.into()))
+                .filter(|part| !part.is_empty()),
+        );
         self
     }
 
     /// Whole names that are no secret in this application although they look like one, such as `password_reset`
-    /// for a yes or no: compared without regard to case. They win over the usual names and over [`also`](Self::also).
+    /// for a yes or no. Compared word by word, as [`is_secret_name`] splits them, so `passwordReset` and
+    /// `password-reset` are the same name. They win over the usual names and over [`also`](Self::also).
     #[must_use]
     pub fn except(mut self, names: impl IntoIterator<Item = impl Into<String>>) -> Self {
-        self.except
-            .extend(names.into_iter().map(|name| name.into().to_lowercase()));
+        self.except.extend(
+            names
+                .into_iter()
+                .map(|name| words(&name.into()).collect::<Vec<_>>().join("_")),
+        );
         self
     }
 
     /// Whether `name` holds a secret in this application.
     #[must_use]
     pub fn is_secret(&self, name: &str) -> bool {
-        let lower = name.to_lowercase();
-        if self.except.contains(&lower) {
+        if self.except.contains(&words(name).collect::<Vec<_>>().join("_")) {
             return false;
         }
 
-        is_secret_name(name) || self.also.iter().any(|part| lower.contains(part.as_str()))
+        let joined = joined(name);
+        is_secret_name(name) || self.also.iter().any(|part| joined.contains(part.as_str()))
     }
+}
+
+/// A name in lower case, with `-` and `.` read as `_`, as the parts are matched in it.
+fn joined(name: &str) -> String {
+    name.to_lowercase().replace(['-', '.'], "_")
 }
 
 /// The words of a name, in lower case: split at anything but letters and digits, and where a capital follows a small
@@ -205,6 +221,16 @@ mod tests {
         "session",
         "session_id",
         "signature",
+        "sessionid",
+        "jsessionid",
+        "PHPSESSID",
+        "session_data",
+        "private_key_pem",
+        "private_key_path",
+        "api_key_hash",
+        "apikey_id",
+        "x_api_key_header",
+        "idempotency_key",
     ];
 
     const NOT_SECRETS: &[&str] = &[
@@ -219,7 +245,6 @@ mod tests {
         "area",
         "route",
         "db.query.text",
-        "session_count",
         "zip_code",
         "postal_code",
         "countryCode",
@@ -228,7 +253,6 @@ mod tests {
         "sortKey",
         "cache_key",
         "cache.key",
-        "idempotency_key",
         "key_id",
         "monkey",
         "hotkey",

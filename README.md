@@ -108,14 +108,15 @@ assert!(!secrets.is_secret("password_reset"));
 
 A name is split into words at anything but letters and digits and where a capital follows a small letter, so `X-Api-Key`, `api.key`, `api_key` and `apiKey` are the same name. It holds a secret
 
-- by a part, anywhere in it: `passw`, `passphrase`, `secret`, `token`, `crypt`, `credential`, `authorization`, `bearer`, `cookie`, `certificate`, `signature`;
-- by a whole word: `pwd`, `apikey`, `otp`, `totp`, `pin`, `jwt`, `salt`, `ssn`, `cvv`, `cvc`, `sid`, `dsn`, `mnemonic` (so `pinned` stays readable);
-- by its last word `key`, `keys`, `code` or `codes` (`api_key`, `recovery_codes`), unless the word before names something nobody keeps secret (`primary_key`, `zip_code`, `cache_key`, `idempotency_key`, …);
-- as a session's id: `session`, `session_id`, `session_key` (not `session_count`).
+- by a part, anywhere in it, with `-` and `.` read as `_`: `passw`, `passphrase`, `secret`, `token`, `crypt`, `credential`, `authorization`, `bearer`, `cookie`, `certificate`, `signature`, `session`, `sessid`, `api_key`, `apikey`, `private_key` (so `session_count` and `PHPSESSID` are kept out, too);
+- by a whole word: `pwd`, `otp`, `totp`, `pin`, `jwt`, `salt`, `ssn`, `cvv`, `cvc`, `sid`, `dsn`, `mnemonic` (so `pinned` stays readable);
+- by its last word `key`, `keys`, `code` or `codes` (`api_key`, `recovery_codes`), unless the word before names something nobody keeps secret (`primary_key`, `zip_code`, `cache_key`, …).
+
+These are the four lists the audit log, the MCP log, the monitor and the developer tools kept before, taken together: a name one of them kept out stays out with each of them, and a test holds the list to that.
 
 The names follow Rails' `filter_parameters` and the [OWASP Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)'s data to exclude (OWASP ASVS 4.0.3 V7.1.1). `REMOVED`, `[removed]`, is what a secret's value becomes where a package keeps a record of it.
 
-`also` adds parts of names that are secrets in one application, such as `iban`. `except` takes out whole names that only look like a secret, such as a yes or no called `password_reset`; it wins over everything else.
+`also` adds parts of names that are secrets in one application, such as `iban`. `except` takes out whole names that only look like a secret, such as a yes or no called `password_reset`, compared word by word, so `passwordReset` is the same name; it wins over everything else.
 
 ## Throttle keys
 

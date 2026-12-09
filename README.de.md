@@ -108,14 +108,15 @@ assert!(!secrets.is_secret("password_reset"));
 
 Ein Name wird in Wörter zerlegt, an allem außer Buchstaben und Ziffern und dort, wo ein Großbuchstabe auf einen Kleinbuchstaben folgt. `X-Api-Key`, `api.key`, `api_key` und `apiKey` sind also derselbe Name. Er enthält ein Geheimnis
 
-- durch einen Teil, irgendwo darin: `passw`, `passphrase`, `secret`, `token`, `crypt`, `credential`, `authorization`, `bearer`, `cookie`, `certificate`, `signature`;
-- durch ein ganzes Wort: `pwd`, `apikey`, `otp`, `totp`, `pin`, `jwt`, `salt`, `ssn`, `cvv`, `cvc`, `sid`, `dsn`, `mnemonic` (so bleibt `pinned` lesbar);
-- durch sein letztes Wort `key`, `keys`, `code` oder `codes` (`api_key`, `recovery_codes`), außer das Wort davor nennt etwas, das niemand geheim hält (`primary_key`, `zip_code`, `cache_key`, `idempotency_key`, …);
-- als Kennung einer Sitzung: `session`, `session_id`, `session_key` (nicht `session_count`).
+- durch einen Teil, irgendwo darin, mit `-` und `.` als `_` gelesen: `passw`, `passphrase`, `secret`, `token`, `crypt`, `credential`, `authorization`, `bearer`, `cookie`, `certificate`, `signature`, `session`, `sessid`, `api_key`, `apikey`, `private_key` (also bleiben auch `session_count` und `PHPSESSID` draußen);
+- durch ein ganzes Wort: `pwd`, `otp`, `totp`, `pin`, `jwt`, `salt`, `ssn`, `cvv`, `cvc`, `sid`, `dsn`, `mnemonic` (so bleibt `pinned` lesbar);
+- durch sein letztes Wort `key`, `keys`, `code` oder `codes` (`api_key`, `recovery_codes`), außer das Wort davor nennt etwas, das niemand geheim hält (`primary_key`, `zip_code`, `cache_key`, …).
+
+Das sind die vier Listen, die Audit-Log, MCP-Protokoll, Monitor und DevTools vorher je für sich hatten, zusammengenommen: Ein Name, den eine davon draußen hielt, bleibt bei allen draußen, und ein Test hält die Liste daran.
 
 Die Namen folgen Rails' `filter_parameters` und den „Data to exclude“ des [OWASP Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) (OWASP ASVS 4.0.3 V7.1.1). `REMOVED`, also `[removed]`, ist das, was aus dem Wert eines Geheimnisses wird, wo ein Paket ihn protokolliert.
 
-`also` ergänzt Namensteile, die in einer Anwendung Geheimnisse sind, etwa `iban`. `except` nimmt ganze Namen aus, die nur wie ein Geheimnis aussehen, etwa ein Ja/Nein namens `password_reset`; es geht allem anderen vor.
+`also` ergänzt Namensteile, die in einer Anwendung Geheimnisse sind, etwa `iban`. `except` nimmt ganze Namen aus, die nur wie ein Geheimnis aussehen, etwa ein Ja/Nein namens `password_reset`, Wort für Wort verglichen, `passwordReset` ist also derselbe Name; es geht allem anderen vor.
 
 ## Drossel-Schlüssel
 
