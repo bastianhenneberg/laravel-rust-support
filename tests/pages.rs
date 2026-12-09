@@ -304,3 +304,17 @@ fn each_obstacle_says_why_in_the_words_the_packages_printed() {
         ["read", "write", "remove", "tidy"]
     );
 }
+
+#[test]
+fn the_debug_output_names_the_files_without_their_contents() {
+    let debug = format!("{PAGES:?}");
+
+    assert!(
+        debug.starts_with(r#"Pages { package: "laravel-rust-support", version: ""#),
+        "{debug}"
+    );
+    assert!(debug.contains(r#"("vendor/support/frame.tsx", "#), "{debug}");
+    assert!(!debug.contains("export"), "{debug}");
+    assert_eq!(PAGES.package(), "laravel-rust-support");
+    assert_eq!(PAGES.version(), VERSION);
+}

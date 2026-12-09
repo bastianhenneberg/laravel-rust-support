@@ -16,6 +16,8 @@ crate keeps one copy of it.
   folder goes is now named as in the way, where the packages failed reading below it.
   `Refusal` says why in English; `Obstacle` and `Action` name each reason as a value, so a package that prints in
   other languages, as the sign-in package does, keeps its own sentences.
+  `Pages`' debug output names each file by its path and length, not its contents, which would fill a log line or a
+  test's failure with every page.
 - `is_secret_name`, `SecretNames` and `REMOVED`: one list of secret names for the packages' logs and records, the
   union of the four lists in the audit log, the MCP log, the monitor and the developer tools: a name one of them kept
   out stays out with each of them, and a test holds the list to that. So each package keeps out more than before:

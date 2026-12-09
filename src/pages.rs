@@ -48,7 +48,7 @@ use std::path::{Path, PathBuf};
 ///     PAGES.assert_current(resources_js.as_ref());
 /// }
 /// ```
-#[derive(Debug, Clone, Copy)]
+#[derive(Clone, Copy)]
 pub struct Pages {
     package: &'static str,
     version: &'static str,
@@ -70,6 +70,23 @@ macro_rules! pages {
             )),+],
         )
     };
+}
+
+/// The package and version, and each file by its path and length: the contents would fill a log line or a test's
+/// failure with every page.
+impl fmt::Debug for Pages {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let files: Vec<(&str, usize)> = self
+            .files
+            .iter()
+            .map(|(path, contents)| (*path, contents.len()))
+            .collect();
+        f.debug_struct("Pages")
+            .field("package", &self.package)
+            .field("version", &self.version)
+            .field("files", &files)
+            .finish()
+    }
 }
 
 /// Where the application's shadcn/ui components are imported from, and where they lie below `resources/js`.
