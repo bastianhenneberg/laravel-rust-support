@@ -57,18 +57,26 @@ pub struct Pages {
 
 /// The [`Pages`] of the crate it is written in: its name and version, and each file read from its `resources/js`.
 ///
-/// Paths are below `resources/js`, the same in the package and in the application.
+/// Paths are below `resources/js`, the same in the package and in the application. They are checked when the crate
+/// compiles, wherever the pages are kept, so a path outside the package's two folders never reaches a running
+/// command:
+///
+/// ```compile_fail,E0080
+/// let pages = laravel_rust_support::pages!["vendor/support//frame.tsx"];
+/// ```
 #[macro_export]
 macro_rules! pages {
     ($($path:literal),+ $(,)?) => {
-        $crate::Pages::new(
-            ::core::env!("CARGO_PKG_NAME"),
-            ::core::env!("CARGO_PKG_VERSION"),
-            &[$((
-                $path,
-                ::core::include_str!(::core::concat!(::core::env!("CARGO_MANIFEST_DIR"), "/resources/js/", $path)),
-            )),+],
-        )
+        const {
+            $crate::Pages::new(
+                ::core::env!("CARGO_PKG_NAME"),
+                ::core::env!("CARGO_PKG_VERSION"),
+                &[$((
+                    $path,
+                    ::core::include_str!(::core::concat!(::core::env!("CARGO_MANIFEST_DIR"), "/resources/js/", $path)),
+                )),+],
+            )
+        }
     };
 }
 
@@ -100,8 +108,8 @@ impl Pages {
     /// # Panics
     ///
     /// When a path doesn't lie below the package's two folders, `pages/vendor/<name>/` and `vendor/<name>/`, or
-    /// holds an empty part, `.` or `..`: the command writes only there. In a `const`, as with `pages!`, the package
-    /// doesn't compile:
+    /// holds an empty part, `.` or `..`: the command writes only there. A package named only `laravel-rust-` has no
+    /// such folders. In a `const`, as with `pages!`, the package doesn't compile:
     ///
     /// ```
     /// # use laravel_rust_support::Pages;
@@ -559,6 +567,9 @@ const fn in_the_package_folders(package: &str, path: &str) -> bool {
         Some(name) => name,
         None => package.as_bytes(),
     };
+    if name.is_empty() {
+        return false;
+    }
     let below_vendor = match after(path.as_bytes(), b"pages/vendor/") {
         Some(rest) => rest,
         None => match after(path.as_bytes(), b"vendor/") {
@@ -577,18 +588,18 @@ const fn in_the_package_folders(package: &str, path: &str) -> bool {
 
 /// What follows `prefix` in `bytes`, if they begin with it.
 const fn after<'a>(bytes: &'a [u8], prefix: &[u8]) -> Option<&'a [u8]> {
-    if bytes.len() < prefix.len() {
+    let Some((head, rest)) = bytes.split_at_checked(prefix.len()) else {
         return None;
-    }
+    };
     let mut index = 0;
     while index < prefix.len() {
-        if bytes[index] != prefix[index] {
+        if head[index] != prefix[index] {
             return None;
         }
         index += 1;
     }
 
-    Some(bytes.split_at(prefix.len()).1)
+    Some(rest)
 }
 
 /// Whether every part of `path` between slashes is a plain name: not empty, not `.` or `..`, without a backslash.

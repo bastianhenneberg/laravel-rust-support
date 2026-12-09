@@ -4,7 +4,17 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
-## 0.1.0 – unreleased
+## 0.1.1 – 2026-12-10
+
+### Fixed
+
+- `pages!` checks its paths when the package compiles, wherever its pages are kept: `let pages = pages![…]` with a
+  path outside the package's two folders no longer compiles either, where before it compiled and panicked when it
+  ran. Only such a path, which never worked, is affected.
+- `Pages::new` refuses a package named only `laravel-rust-` (or with no name at all): it has no folders of its own,
+  and `vendor//a.tsx` would have gone into `vendor/` itself.
+
+## 0.1.0 – 2026-12-09
 
 First release. Each piece was written several times over in the Laravel for Rust packages of this family; this
 crate keeps one copy of it.

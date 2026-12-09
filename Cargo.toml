@@ -1,6 +1,6 @@
 [package]
 name = "laravel-rust-support"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 rust-version = "1.99"
 description = "What the Laravel for Rust packages share: writing a package's pages into an application, telling secret names, throttle keys for clients, hashes of stored secrets."

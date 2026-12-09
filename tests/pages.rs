@@ -331,18 +331,42 @@ fn the_debug_output_names_the_files_without_their_contents() {
     assert_eq!(PAGES.version(), VERSION);
 }
 
+/// The panic message of building `package`'s pages from `path` alone, or `None` when they are built.
+fn refusal(package: &'static str, path: &'static str) -> Option<String> {
+    let files: &'static [(&'static str, &'static str)] = Box::leak(Box::new([(path, "")]));
+    let payload = std::panic::catch_unwind(|| Pages::new(package, VERSION, files)).err()?;
+
+    Some(match payload.downcast::<&str>() {
+        Ok(message) => (*message).to_owned(),
+        Err(payload) => payload
+            .downcast::<String>()
+            .map_or_else(|_| "not a message".to_owned(), |message| *message),
+    })
+}
+
+const REFUSAL: &str =
+    "a page's path lies below pages/vendor/<name>/ or vendor/<name>/, without an empty part, `.` or `..`";
+
 #[test]
 fn a_page_may_lie_deeper_in_the_package_folders() {
-    let pages = Pages::new(
-        "laravel-rust-support",
-        VERSION,
-        &[
-            ("pages/vendor/support/settings/tokens/Index.tsx", ""),
-            ("vendor/support/.hidden.ts", ""),
-        ],
-    );
+    let inside = [
+        "pages/vendor/support/settings/tokens/Index.tsx",
+        "vendor/support/x/y/z.tsx",
+        "vendor/support/.hidden.ts",
+        "vendor/support/.a",
+        "vendor/support/a.b",
+        "vendor/support/..x",
+        "vendor/support/x..",
+        "vendor/support/...",
+        "vendor/support/a/.b/..c",
+        "vendor/support/a",
+    ];
 
-    assert_eq!(pages.folders(), ["pages/vendor/support", "vendor/support"]);
+    for path in inside {
+        assert_eq!(refusal("laravel-rust-support", path), None, "{path}");
+    }
+    assert_eq!(refusal("support", "vendor/support/a.tsx"), None);
+    assert_eq!(refusal("s", "pages/vendor/s/a"), None);
 }
 
 #[test]
@@ -358,14 +382,31 @@ fn a_page_outside_the_package_folders_is_refused() {
         "vendor/other/frame.tsx",
         "pages/support/Example.tsx",
         "vendor/support/..",
+        "vendor/support/.",
+        "vendor/support/a/.",
+        "vendor/support/a/..",
+        "vendor/support/a/",
         "vendor/support\\..\\app.tsx",
+        "vendor/support/a\\b.tsx",
+        "",
+        "vendor/",
+        "pages/vendor/",
     ];
 
     for path in outside {
-        let files: &'static [(&'static str, &'static str)] = Box::leak(Box::new([(path, "")]));
-        let built = std::panic::catch_unwind(|| Pages::new("laravel-rust-support", VERSION, files));
+        assert_eq!(
+            refusal("laravel-rust-support", path).as_deref(),
+            Some(REFUSAL),
+            "{path}"
+        );
+    }
+}
 
-        assert!(built.is_err(), "{path}");
+#[test]
+fn a_package_without_a_name_of_its_own_has_no_folders() {
+    for package in ["laravel-rust-", ""] {
+        assert_eq!(refusal(package, "vendor//a.tsx").as_deref(), Some(REFUSAL), "{package}");
+        assert_eq!(refusal(package, "vendor/a.tsx").as_deref(), Some(REFUSAL), "{package}");
     }
 }
 
