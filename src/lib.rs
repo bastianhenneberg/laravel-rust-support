@@ -24,5 +24,5 @@ mod secrets;
 
 pub use client::ClientKey;
 pub use digest::{same_hash, sha256_hex};
-pub use pages::{Pages, Refusal, Written};
+pub use pages::{Action, Obstacle, Pages, Refusal, Written};
 pub use secrets::{REMOVED, SecretNames, is_secret_name};

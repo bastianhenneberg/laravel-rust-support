@@ -80,6 +80,8 @@ Er schreibt nichts und sagt, was zu tun ist, solange
 - ein symbolischer Link im Weg liegt, der das Schreiben anderswohin lenken könnte,
 - die temporäre Datei einer Seite (`<datei>.<name>-tmp`) von einem abgebrochenen Lauf übrig ist.
 
+`Display` sagt jede Weigerung auf Englisch. Ein Paket, das andere Sprachen spricht, schreibt seine eigenen Sätze aus dem, was die Weigerung enthält: die fehlenden Komponenten, jeden Pfad im Weg mit einem `Obstacle`, und bei einer Datei, die sich nicht lesen oder schreiben lässt, die `Action` und den Fehler des Systems.
+
 Ein Test im Paket hält seine Liste vollständig:
 
 ```rust,ignore

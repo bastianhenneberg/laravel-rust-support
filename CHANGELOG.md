@@ -14,6 +14,8 @@ crate keeps one copy of it.
 - `Pages` and `pages!`: write a package's frontend pages into an application's `resources/js` and check that the
   application's copy is current, as the packages' `<name>:ui` commands and `assert_ui_current` did. A file where a
   folder goes is now named as in the way, where the packages failed reading below it.
+  `Refusal` says why in English; `Obstacle` and `Action` name each reason as a value, so a package that prints in
+  other languages, as the sign-in package does, keeps its own sentences.
 - `is_secret_name`, `SecretNames` and `REMOVED`: one list of secret names for the packages' logs and records, the
   union of the four lists in the audit log, the MCP log, the monitor and the developer tools: a name one of them kept
   out stays out with each of them, and a test holds the list to that. So each package keeps out more than before:

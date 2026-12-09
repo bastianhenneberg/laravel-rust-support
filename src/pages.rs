@@ -76,8 +76,6 @@ macro_rules! pages {
 const SHADCN_IMPORT: &str = "'@/components/ui/";
 const SHADCN_FOLDER: &str = "components/ui";
 
-const SYMBOLIC_LINK: &str = "a symbolic link, which the command doesn't write through";
-
 impl Pages {
     /// The pages of `package` in `version`: each file by its path below `resources/js` and its contents.
     /// [`pages!`](crate::pages!) fills them in for the crate it is written in.
@@ -92,6 +90,18 @@ impl Pages {
             version,
             files,
         }
+    }
+
+    /// The crate the pages come with, such as `laravel-rust-api-tokens`.
+    #[must_use]
+    pub const fn package(&self) -> &'static str {
+        self.package
+    }
+
+    /// The crate's version, which the first line of every written file names.
+    #[must_use]
+    pub const fn version(&self) -> &'static str {
+        self.version
     }
 
     /// The command that writes the pages, such as `laravel api-tokens:ui`.
@@ -152,13 +162,14 @@ impl Pages {
         for (path, contents) in self.files {
             let target = resources_js.join(path);
             self.write_file(&target, &self.written(contents))
-                .map_err(|source| Refusal::io("write", target, source))?;
+                .map_err(|source| Refusal::io(Action::Write, target, source))?;
         }
         for folder in self.folders() {
             let folder = resources_js.join(folder);
             for file in self.left_over(&folder)? {
-                fs::remove_file(&file).map_err(|source| Refusal::io("remove", file.clone(), source))?;
-                remove_emptied_folders(&file, &folder).map_err(|source| Refusal::io("tidy", folder.clone(), source))?;
+                fs::remove_file(&file).map_err(|source| Refusal::io(Action::Remove, file.clone(), source))?;
+                remove_emptied_folders(&file, &folder)
+                    .map_err(|source| Refusal::io(Action::Tidy, folder.clone(), source))?;
             }
         }
 
@@ -257,7 +268,7 @@ impl Pages {
 
     /// The paths below `root` that keep the command from writing, and why: a file of the application's own where a
     /// page or its temporary file goes, or a symbolic link on the way to one, which could lead the writing elsewhere.
-    fn in_the_way(&self, root: &Path) -> Result<Vec<(PathBuf, &'static str)>, Refusal> {
+    fn in_the_way(&self, root: &Path) -> Result<Vec<(PathBuf, Obstacle)>, Refusal> {
         let mut found = Vec::new();
         for (path, _) in self.files {
             let target = root.join(path);
@@ -266,14 +277,13 @@ impl Pages {
                 on_the_way.push(component);
                 let Some(metadata) = metadata(&on_the_way)? else { break };
                 let reason = if metadata.is_symlink() {
-                    Some(SYMBOLIC_LINK)
+                    Some(Obstacle::SymbolicLink)
                 } else if on_the_way == target && metadata.is_dir() {
-                    Some("a folder where the command writes a file")
+                    Some(Obstacle::FolderWhereAFileGoes)
                 } else if on_the_way == target {
-                    (!self.written_by_the_command(&target))
-                        .then_some("doesn't start with the line that says the command wrote it")
+                    (!self.written_by_the_command(&target)).then_some(Obstacle::NotWrittenByTheCommand)
                 } else {
-                    (!metadata.is_dir()).then_some("a file where the command needs a folder")
+                    (!metadata.is_dir()).then_some(Obstacle::FileWhereAFolderGoes)
                 };
                 if let Some(reason) = reason {
                     found.push((on_the_way.clone(), reason));
@@ -283,9 +293,9 @@ impl Pages {
             let temporary = self.temporary(&target);
             if let Some(metadata) = metadata(&temporary)? {
                 let reason = if metadata.is_symlink() {
-                    SYMBOLIC_LINK
+                    Obstacle::SymbolicLink
                 } else {
-                    "where the command puts a file while writing it: left from an interrupted run, or yours"
+                    Obstacle::TemporaryFile
                 };
                 found.push((temporary, reason));
             }
@@ -324,7 +334,7 @@ impl Pages {
     /// The files an earlier version wrote into `folder` that this one doesn't: plain files with the header. Symbolic
     /// links are never followed.
     fn left_over(&self, folder: &Path) -> Result<Vec<PathBuf>, Refusal> {
-        let files = plain_files_in(folder).map_err(|source| Refusal::io("read", folder.to_path_buf(), source))?;
+        let files = plain_files_in(folder).map_err(|source| Refusal::io(Action::Read, folder.to_path_buf(), source))?;
 
         Ok(files
             .into_iter()
@@ -339,6 +349,14 @@ impl Pages {
 #[derive(Debug, Clone, Copy)]
 pub struct Written {
     pages: Pages,
+}
+
+impl Written {
+    /// The pages that were written.
+    #[must_use]
+    pub const fn pages(&self) -> Pages {
+        self.pages
+    }
 }
 
 impl fmt::Display for Written {
@@ -368,12 +386,12 @@ pub enum Refusal {
         /// The pages that would go there.
         pages: Pages,
         /// Each path, and why it is in the way.
-        paths: Vec<(PathBuf, &'static str)>,
+        paths: Vec<(PathBuf, Obstacle)>,
     },
     /// A file or folder couldn't be read, written or removed.
     Io {
-        /// What was to be done: `read`, `write`, `remove` or `tidy`.
-        action: &'static str,
+        /// What was to be done.
+        action: Action,
         /// Where.
         path: PathBuf,
         /// What the system said.
@@ -382,7 +400,7 @@ pub enum Refusal {
 }
 
 impl Refusal {
-    fn io(action: &'static str, path: PathBuf, source: io::Error) -> Self {
+    fn io(action: Action, path: PathBuf, source: io::Error) -> Self {
         Self::Io { action, path, source }
     }
 }
@@ -417,6 +435,62 @@ impl fmt::Display for Refusal {
     }
 }
 
+/// Why a path is in the way of the pages; `Display` says it in English, a package that speaks other languages names
+/// each in its own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[non_exhaustive]
+pub enum Obstacle {
+    /// A symbolic link where a page goes or on the way to it, which could lead the writing elsewhere.
+    SymbolicLink,
+    /// A folder where a page goes.
+    FolderWhereAFileGoes,
+    /// A file where a page goes that the command didn't write: the application's own.
+    NotWrittenByTheCommand,
+    /// A file where the folder of a page goes.
+    FileWhereAFolderGoes,
+    /// Something where the command puts a page while writing it: left from an interrupted run, or the application's.
+    TemporaryFile,
+}
+
+impl fmt::Display for Obstacle {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::SymbolicLink => "a symbolic link, which the command doesn't write through",
+            Self::FolderWhereAFileGoes => "a folder where the command writes a file",
+            Self::NotWrittenByTheCommand => "doesn't start with the line that says the command wrote it",
+            Self::FileWhereAFolderGoes => "a file where the command needs a folder",
+            Self::TemporaryFile => {
+                "where the command puts a file while writing it: left from an interrupted run, or yours"
+            }
+        })
+    }
+}
+
+/// What [`Pages::write`] was doing with a file or folder when the system refused; `Display` gives the English verb.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
+pub enum Action {
+    /// Reading a file, a folder or what lies at a path.
+    Read,
+    /// Writing a page.
+    Write,
+    /// Removing a page an earlier version wrote.
+    Remove,
+    /// Removing the folders that removing it left empty.
+    Tidy,
+}
+
+impl fmt::Display for Action {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Read => "read",
+            Self::Write => "write",
+            Self::Remove => "remove",
+            Self::Tidy => "tidy",
+        })
+    }
+}
+
 impl Error for Refusal {
     fn source(&self) -> Option<&(dyn Error + 'static)> {
         match self {
@@ -431,7 +505,7 @@ fn metadata(path: &Path) -> Result<Option<fs::Metadata>, Refusal> {
     match fs::symlink_metadata(path) {
         Ok(metadata) => Ok(Some(metadata)),
         Err(error) if matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory) => Ok(None),
-        Err(error) => Err(Refusal::io("read", path.to_path_buf(), error)),
+        Err(error) => Err(Refusal::io(Action::Read, path.to_path_buf(), error)),
     }
 }
 

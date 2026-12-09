@@ -5,7 +5,7 @@ use std::fs;
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 
-use laravel_rust_support::{Pages, Refusal};
+use laravel_rust_support::{Action, Obstacle, Pages, Refusal};
 
 const PAGES: Pages = laravel_rust_support::pages!["pages/vendor/support/Example.tsx", "vendor/support/frame.tsx",];
 
@@ -158,14 +158,8 @@ fn a_file_where_a_folder_goes_and_a_folder_where_a_file_goes_are_in_the_way() {
     assert_eq!(
         paths,
         [
-            (
-                js.join("pages/vendor/support"),
-                "a file where the command needs a folder"
-            ),
-            (
-                js.join("vendor/support/frame.tsx"),
-                "a folder where the command writes a file"
-            ),
+            (js.join("pages/vendor/support"), Obstacle::FileWhereAFolderGoes),
+            (js.join("vendor/support/frame.tsx"), Obstacle::FolderWhereAFileGoes),
         ]
     );
 }
@@ -182,13 +176,7 @@ fn the_command_writes_through_no_symbolic_link() {
         panic!("written")
     };
 
-    assert_eq!(
-        paths,
-        [(
-            js.join("vendor/support"),
-            "a symbolic link, which the command doesn't write through"
-        )]
-    );
+    assert_eq!(paths, [(js.join("vendor/support"), Obstacle::SymbolicLink)]);
     assert_eq!(fs::read_dir(&elsewhere).unwrap().count(), 0);
 }
 
@@ -213,12 +201,9 @@ fn a_temporary_file_left_behind_or_linked_is_in_the_way() {
         [
             (
                 js.join("pages/vendor/support/Example.tsx.support-tmp"),
-                "where the command puts a file while writing it: left from an interrupted run, or yours"
+                Obstacle::TemporaryFile
             ),
-            (
-                js.join("vendor/support/frame.tsx.support-tmp"),
-                "a symbolic link, which the command doesn't write through"
-            ),
+            (js.join("vendor/support/frame.tsx.support-tmp"), Obstacle::SymbolicLink),
         ]
     );
     assert!(!base.path().join("target").exists());
@@ -275,11 +260,47 @@ fn a_failure_on_disk_says_where() {
 
     // Root writes anyway; everyone else is told where it failed.
     if let Err(refusal) = result {
-        assert!(matches!(refusal, Refusal::Io { action: "write", .. }), "{refusal}");
+        assert!(
+            matches!(
+                refusal,
+                Refusal::Io {
+                    action: Action::Write,
+                    ..
+                }
+            ),
+            "{refusal}"
+        );
         assert!(refusal.to_string().starts_with(&format!(
             "can't write {}",
             js.join("pages/vendor/support/Example.tsx").display()
         )));
         assert!(std::error::Error::source(&refusal).is_some());
     }
+}
+
+#[test]
+fn each_obstacle_says_why_in_the_words_the_packages_printed() {
+    let said = [
+        Obstacle::SymbolicLink,
+        Obstacle::FolderWhereAFileGoes,
+        Obstacle::NotWrittenByTheCommand,
+        Obstacle::FileWhereAFolderGoes,
+        Obstacle::TemporaryFile,
+    ]
+    .map(|obstacle| obstacle.to_string());
+
+    assert_eq!(
+        said,
+        [
+            "a symbolic link, which the command doesn't write through",
+            "a folder where the command writes a file",
+            "doesn't start with the line that says the command wrote it",
+            "a file where the command needs a folder",
+            "where the command puts a file while writing it: left from an interrupted run, or yours",
+        ]
+    );
+    assert_eq!(
+        [Action::Read, Action::Write, Action::Remove, Action::Tidy].map(|action| action.to_string()),
+        ["read", "write", "remove", "tidy"]
+    );
 }

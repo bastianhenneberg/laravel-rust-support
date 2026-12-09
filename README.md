@@ -80,6 +80,8 @@ It writes nothing, and says what to do, while
 - a symbolic link is on the way, which could lead the writing elsewhere,
 - the temporary file of a page (`<file>.<name>-tmp`) is left from an interrupted run.
 
+`Display` says each refusal in English. A package that speaks other languages writes its own sentences from what the refusal holds: the missing components, each path in the way with an `Obstacle`, and for a file that can't be read or written, the `Action` and the system's error.
+
 A package's own test keeps its list complete:
 
 ```rust,ignore
