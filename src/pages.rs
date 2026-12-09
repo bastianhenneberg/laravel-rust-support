@@ -1,0 +1,491 @@
+//! A package's pages and components for the application's frontend.
+//!
+//! They come with the package's crate, so `cargo update` brings the pages that belong to its handlers; the package's
+//! command, such as `laravel api-tokens:ui`, writes them into the application, where Vite builds them with its own
+//! pages. They live in two folders below `resources/js` named after the package: `pages/vendor/<name>` for the pages
+//! and `vendor/<name>` for what they share, `<name>` being the crate's name without `laravel-rust-`.
+//!
+//! The pages are built from the application's shadcn/ui components, which shadcn puts at `@/components/ui/<name>` in
+//! every application, so they look like the rest of it. Nothing is written while one of them is missing.
+
+use std::collections::BTreeSet;
+use std::error::Error;
+use std::fmt;
+use std::fs::{self, OpenOptions};
+use std::io::{self, Write as _};
+use std::path::{Path, PathBuf};
+
+/// The pages a package brings, by their path below `resources/js`, with their contents.
+///
+/// A package builds it with [`pages!`](crate::pages!), which reads each file from the package's own `resources/js`
+/// when it compiles, and calls it from its command and from its `assert_ui_current`:
+///
+/// ```ignore
+/// use laravel::config::{Section, app::App};
+/// use laravel::console::{Console, command};
+/// use laravel_rust_support::Pages;
+///
+/// const PAGES: Pages = laravel_rust_support::pages![
+///     "pages/vendor/api-tokens/tokens/Index.tsx",
+///     "vendor/api-tokens/ui.tsx",
+/// ];
+///
+/// #[command("api-tokens:ui")]
+/// pub async fn write(app: Section<App>, console: &mut Console) -> laravel::Result<u8> {
+///     match PAGES.write(&app.resource_path("js")) {
+///         Ok(written) => {
+///             console.success(written.to_string());
+///             Ok(0)
+///         }
+///         Err(refusal) => {
+///             console.error(refusal.to_string());
+///             Ok(1)
+///         }
+///     }
+/// }
+///
+/// pub fn assert_ui_current(resources_js: impl AsRef<std::path::Path>) {
+///     PAGES.assert_current(resources_js.as_ref());
+/// }
+/// ```
+#[derive(Debug, Clone, Copy)]
+pub struct Pages {
+    package: &'static str,
+    version: &'static str,
+    files: &'static [(&'static str, &'static str)],
+}
+
+/// The [`Pages`] of the crate it is written in: its name and version, and each file read from its `resources/js`.
+///
+/// Paths are below `resources/js`, the same in the package and in the application.
+#[macro_export]
+macro_rules! pages {
+    ($($path:literal),+ $(,)?) => {
+        $crate::Pages::new(
+            ::core::env!("CARGO_PKG_NAME"),
+            ::core::env!("CARGO_PKG_VERSION"),
+            &[$((
+                $path,
+                ::core::include_str!(::core::concat!(::core::env!("CARGO_MANIFEST_DIR"), "/resources/js/", $path)),
+            )),+],
+        )
+    };
+}
+
+/// Where the application's shadcn/ui components are imported from, and where they lie below `resources/js`.
+const SHADCN_IMPORT: &str = "'@/components/ui/";
+const SHADCN_FOLDER: &str = "components/ui";
+
+const SYMBOLIC_LINK: &str = "a symbolic link, which the command doesn't write through";
+
+impl Pages {
+    /// The pages of `package` in `version`: each file by its path below `resources/js` and its contents.
+    /// [`pages!`](crate::pages!) fills them in for the crate it is written in.
+    #[must_use]
+    pub const fn new(
+        package: &'static str,
+        version: &'static str,
+        files: &'static [(&'static str, &'static str)],
+    ) -> Self {
+        Self {
+            package,
+            version,
+            files,
+        }
+    }
+
+    /// The command that writes the pages, such as `laravel api-tokens:ui`.
+    #[must_use]
+    pub fn command(&self) -> String {
+        format!("laravel {}:ui", self.name())
+    }
+
+    /// The two folders below `resources/js` that belong to the package: its pages and what they share.
+    #[must_use]
+    pub fn folders(&self) -> [String; 2] {
+        [
+            format!("pages/vendor/{}", self.name()),
+            format!("vendor/{}", self.name()),
+        ]
+    }
+
+    /// The shadcn/ui components the files import, by name, as `npx shadcn add` takes them.
+    #[must_use]
+    pub fn shadcn_components(&self) -> BTreeSet<&'static str> {
+        self.files
+            .iter()
+            .flat_map(|(_, contents)| contents.split(SHADCN_IMPORT).skip(1))
+            .filter_map(|rest| rest.split_once('\''))
+            .map(|(name, _)| name)
+            .collect()
+    }
+
+    /// Writes the pages into `resources_js`, replacing what an earlier version wrote there and removing what it no
+    /// longer has.
+    ///
+    /// # Errors
+    ///
+    /// Writes nothing while a shadcn/ui component the pages use is missing, or while a file of the application's own
+    /// or a symbolic link is where a page goes, and says what to do. Fails when a file can't be read, written or
+    /// removed.
+    pub fn write(&self, resources_js: &Path) -> Result<Written, Refusal> {
+        let missing: Vec<&'static str> = self
+            .shadcn_components()
+            .into_iter()
+            .filter(|name| !resources_js.join(SHADCN_FOLDER).join(format!("{name}.tsx")).exists())
+            .collect();
+        if !missing.is_empty() {
+            return Err(Refusal::MissingComponents {
+                pages: *self,
+                components: missing,
+            });
+        }
+
+        let in_the_way = self.in_the_way(resources_js)?;
+        if !in_the_way.is_empty() {
+            return Err(Refusal::InTheWay {
+                pages: *self,
+                paths: in_the_way,
+            });
+        }
+
+        for (path, contents) in self.files {
+            let target = resources_js.join(path);
+            self.write_file(&target, &self.written(contents))
+                .map_err(|source| Refusal::io("write", target, source))?;
+        }
+        for folder in self.folders() {
+            let folder = resources_js.join(folder);
+            for file in self.left_over(&folder)? {
+                fs::remove_file(&file).map_err(|source| Refusal::io("remove", file.clone(), source))?;
+                remove_emptied_folders(&file, &folder).map_err(|source| Refusal::io("tidy", folder.clone(), source))?;
+            }
+        }
+
+        Ok(Written { pages: *self })
+    }
+
+    /// The files in the package's folders of `resources_js` that aren't this version's: missing, different, or not
+    /// the package's at all. Empty when the application's copy is current.
+    #[must_use]
+    pub fn outdated(&self, resources_js: &Path) -> Vec<String> {
+        let mut outdated: Vec<String> = self
+            .files
+            .iter()
+            .filter(|(path, contents)| fs::read_to_string(resources_js.join(path)).ok() != Some(self.written(contents)))
+            .map(|(path, _)| (*path).to_owned())
+            .collect();
+        for folder in self.folders() {
+            match files_in(&resources_js.join(&folder), &folder) {
+                Ok(files) => outdated.extend(files.into_iter().filter(|path| !self.lists(path))),
+                Err(error) => outdated.push(format!("{folder} ({error})")),
+            }
+        }
+
+        outdated
+    }
+
+    /// Fails the test when the application's copy of the pages, in `resources_js`, isn't the one of this version.
+    ///
+    /// A package calls it from its own `assert_ui_current`, which an application calls in a test, so `cargo update`
+    /// turns the suite red until the command ran.
+    ///
+    /// # Panics
+    ///
+    /// When a file is missing, differs, or doesn't belong to the package.
+    pub fn assert_current(&self, resources_js: &Path) {
+        let outdated = self.outdated(resources_js);
+
+        assert!(
+            outdated.is_empty(),
+            "The pages of {} in {} aren't the ones of version {}: {}. Run `{}`.",
+            self.package,
+            resources_js.display(),
+            self.version,
+            outdated.join(", "),
+            self.command(),
+        );
+    }
+
+    /// The files in the package's folders of `resources_js` that the list doesn't name. A package's own test calls it
+    /// on its `resources/js`, so a new page can't be left out of the list.
+    ///
+    /// # Errors
+    ///
+    /// When a folder can't be read.
+    pub fn unlisted(&self, resources_js: &Path) -> io::Result<Vec<String>> {
+        let mut unlisted = Vec::new();
+        for folder in self.folders() {
+            unlisted.extend(
+                files_in(&resources_js.join(&folder), &folder)?
+                    .into_iter()
+                    .filter(|path| !self.lists(path)),
+            );
+        }
+
+        Ok(unlisted)
+    }
+
+    /// The crate's name without `laravel-rust-`, as in the folders and the command.
+    fn name(&self) -> &'static str {
+        self.package.strip_prefix("laravel-rust-").unwrap_or(self.package)
+    }
+
+    fn lists(&self, path: &str) -> bool {
+        self.files.iter().any(|(file, _)| *file == path)
+    }
+
+    /// How every file the command wrote begins, whichever version wrote it. The command replaces and removes only
+    /// these.
+    fn header(&self) -> String {
+        format!("// Generated by {} ", self.package)
+    }
+
+    /// A file as the application gets it: with a first line that says where it comes from.
+    fn written(&self, contents: &str) -> String {
+        format!(
+            "{}{}. Run `{}` after updating it; don't edit this file.\n{contents}",
+            self.header(),
+            self.version,
+            self.command(),
+        )
+    }
+
+    fn written_by_the_command(&self, path: &Path) -> bool {
+        fs::read_to_string(path).is_ok_and(|contents| contents.starts_with(&self.header()))
+    }
+
+    /// The paths below `root` that keep the command from writing, and why: a file of the application's own where a
+    /// page or its temporary file goes, or a symbolic link on the way to one, which could lead the writing elsewhere.
+    fn in_the_way(&self, root: &Path) -> Result<Vec<(PathBuf, &'static str)>, Refusal> {
+        let mut found = Vec::new();
+        for (path, _) in self.files {
+            let target = root.join(path);
+            let mut on_the_way = root.to_path_buf();
+            for component in Path::new(path).components() {
+                on_the_way.push(component);
+                let Some(metadata) = metadata(&on_the_way)? else { break };
+                let reason = if metadata.is_symlink() {
+                    Some(SYMBOLIC_LINK)
+                } else if on_the_way == target && metadata.is_dir() {
+                    Some("a folder where the command writes a file")
+                } else if on_the_way == target {
+                    (!self.written_by_the_command(&target))
+                        .then_some("doesn't start with the line that says the command wrote it")
+                } else {
+                    (!metadata.is_dir()).then_some("a file where the command needs a folder")
+                };
+                if let Some(reason) = reason {
+                    found.push((on_the_way.clone(), reason));
+                    break;
+                }
+            }
+            let temporary = self.temporary(&target);
+            if let Some(metadata) = metadata(&temporary)? {
+                let reason = if metadata.is_symlink() {
+                    SYMBOLIC_LINK
+                } else {
+                    "where the command puts a file while writing it: left from an interrupted run, or yours"
+                };
+                found.push((temporary, reason));
+            }
+        }
+        found.sort();
+        found.dedup();
+
+        Ok(found)
+    }
+
+    /// Where [`write_file`](Self::write_file) puts a file before it replaces `path`.
+    fn temporary(&self, path: &Path) -> PathBuf {
+        let mut temporary = path.as_os_str().to_owned();
+        temporary.push(format!(".{}-tmp", self.name()));
+        temporary.into()
+    }
+
+    /// Replace a file in one step, so Vite never sees it half written. The temporary file must not exist yet, so
+    /// neither a file nor a symbolic link there is written to.
+    fn write_file(&self, path: &Path, contents: &str) -> io::Result<()> {
+        if fs::read_to_string(path).is_ok_and(|current| current == contents) {
+            return Ok(());
+        }
+        if let Some(parent) = path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        let temporary = self.temporary(path);
+        OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&temporary)?
+            .write_all(contents.as_bytes())?;
+        fs::rename(&temporary, path)
+    }
+
+    /// The files an earlier version wrote into `folder` that this one doesn't: plain files with the header. Symbolic
+    /// links are never followed.
+    fn left_over(&self, folder: &Path) -> Result<Vec<PathBuf>, Refusal> {
+        let files = plain_files_in(folder).map_err(|source| Refusal::io("read", folder.to_path_buf(), source))?;
+
+        Ok(files
+            .into_iter()
+            .filter(|file| {
+                !self.files.iter().any(|(path, _)| file.ends_with(path)) && self.written_by_the_command(file)
+            })
+            .collect())
+    }
+}
+
+/// What [`Pages::write`] did; `Display` says it as the command prints it.
+#[derive(Debug, Clone, Copy)]
+pub struct Written {
+    pages: Pages,
+}
+
+impl fmt::Display for Written {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let [pages, shared] = self.pages.folders();
+        write!(
+            f,
+            "The pages of {} {} are in resources/js/{pages} and resources/js/{shared}.",
+            self.pages.package, self.pages.version,
+        )
+    }
+}
+
+/// Why [`Pages::write`] wrote nothing, or stopped; `Display` says what to do, as the command prints it.
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum Refusal {
+    /// The application lacks shadcn/ui components the pages import, by name.
+    MissingComponents {
+        /// The pages that need them.
+        pages: Pages,
+        /// Their names, as `npx shadcn add` takes them.
+        components: Vec<&'static str>,
+    },
+    /// Something of the application's own is where a page goes, or a symbolic link is on the way.
+    InTheWay {
+        /// The pages that would go there.
+        pages: Pages,
+        /// Each path, and why it is in the way.
+        paths: Vec<(PathBuf, &'static str)>,
+    },
+    /// A file or folder couldn't be read, written or removed.
+    Io {
+        /// What was to be done: `read`, `write`, `remove` or `tidy`.
+        action: &'static str,
+        /// Where.
+        path: PathBuf,
+        /// What the system said.
+        source: io::Error,
+    },
+}
+
+impl Refusal {
+    fn io(action: &'static str, path: PathBuf, source: io::Error) -> Self {
+        Self::Io { action, path, source }
+    }
+}
+
+impl fmt::Display for Refusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::MissingComponents { pages, components } => write!(
+                f,
+                "The pages of {} need these shadcn/ui components in resources/js/{SHADCN_FOLDER}: {}. Add them with \
+                 `npx shadcn@latest add {}`, then run `{}` again.",
+                pages.package,
+                components.join(", "),
+                components.join(" "),
+                pages.command(),
+            ),
+            Self::InTheWay { pages, paths } => {
+                let paths: Vec<String> = paths
+                    .iter()
+                    .map(|(path, reason)| format!("{} ({reason})", path.display()))
+                    .collect();
+                write!(
+                    f,
+                    "{} doesn't replace what isn't its own: {}. Move or delete it, then run `{}` again.",
+                    pages.package,
+                    paths.join(", "),
+                    pages.command(),
+                )
+            }
+            Self::Io { action, path, source } => write!(f, "can't {action} {}: {source}", path.display()),
+        }
+    }
+}
+
+impl Error for Refusal {
+    fn source(&self) -> Option<&(dyn Error + 'static)> {
+        match self {
+            Self::Io { source, .. } => Some(source),
+            Self::MissingComponents { .. } | Self::InTheWay { .. } => None,
+        }
+    }
+}
+
+/// What is at `path`, if anything. Below a file there is nothing, so the file itself is named as in the way.
+fn metadata(path: &Path) -> Result<Option<fs::Metadata>, Refusal> {
+    match fs::symlink_metadata(path) {
+        Ok(metadata) => Ok(Some(metadata)),
+        Err(error) if matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory) => Ok(None),
+        Err(error) => Err(Refusal::io("read", path.to_path_buf(), error)),
+    }
+}
+
+/// The plain files below `folder`, through its folders but not through symbolic links.
+fn plain_files_in(folder: &Path) -> io::Result<Vec<PathBuf>> {
+    let entries = match fs::read_dir(folder) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => return Err(error),
+    };
+    let mut files = Vec::new();
+    for entry in entries {
+        let entry = entry?;
+        let file_type = entry.file_type()?;
+        if file_type.is_dir() {
+            files.extend(plain_files_in(&entry.path())?);
+        } else if file_type.is_file() {
+            files.push(entry.path());
+        }
+    }
+
+    Ok(files)
+}
+
+/// Remove the folders that removing `file` left empty, up to `root`; empty folders of the application's own stay.
+fn remove_emptied_folders(file: &Path, root: &Path) -> io::Result<()> {
+    for folder in file.ancestors().skip(1).take_while(|folder| *folder != root) {
+        if fs::read_dir(folder)?.next().is_some() {
+            break;
+        }
+        fs::remove_dir(folder)?;
+    }
+
+    Ok(())
+}
+
+/// The files below `folder`, by their path under `resources/js` (`prefix` is `folder`'s). A symbolic link counts as a
+/// file, whatever it points to.
+fn files_in(folder: &Path, prefix: &str) -> io::Result<Vec<String>> {
+    let entries = match fs::read_dir(folder) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => return Err(error),
+    };
+    let mut files = Vec::new();
+    for entry in entries {
+        let entry = entry?;
+        let path = format!("{prefix}/{}", entry.file_name().to_string_lossy());
+        if entry.file_type()?.is_dir() {
+            files.extend(files_in(&entry.path(), &path)?);
+        } else {
+            files.push(path);
+        }
+    }
+
+    Ok(files)
+}

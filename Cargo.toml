@@ -1,0 +1,80 @@
+[package]
+name = "laravel-rust-support"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+description = "What the Laravel for Rust packages share: writing a package's pages into an application, telling secret names, throttle keys for clients, hashes of stored secrets."
+license = "MIT"
+repository = "https://github.com/bastianhenneberg/laravel-rust-support"
+readme = "README.md"
+keywords = ["laravel", "support", "redaction", "rate-limit", "inertia"]
+categories = ["web-programming"]
+include = ["/src/**", "/Cargo.toml", "/README.md", "/LICENSE", "/CHANGELOG.md"]
+
+# No dependency on laravel-rust: a new framework version never waits for this crate. Each of these comes with the
+# framework already, which uses it itself (laravel-rust-core and laravel-rust-http 0.2 and 0.3): RustCrypto's sha2
+# (MIT/Apache-2.0) and hex (MIT/Apache-2.0) write the stored SHA-256, dalek's subtle (BSD-3-Clause) compares it in
+# constant time.
+[dependencies]
+hex = "0.4"
+sha2 = "0.11"
+subtle = "2.6"
+
+[dev-dependencies]
+# Stebalien's tempfile (MIT/Apache-2.0), in the framework's tree as well: a folder of its own for every test of the
+# page writer, removed afterwards.
+tempfile = "3"
+
+# Lint set of the Pragmatic Rust Guidelines (M-STATIC-VERIFICATION), plus the rules of AGENTS.md.
+[lints.rust]
+unsafe_code = "forbid"
+rust_2018_idioms = { level = "warn", priority = -1 }
+ambiguous_negative_literals = "warn"
+missing_debug_implementations = "warn"
+redundant_imports = "warn"
+redundant_lifetimes = "warn"
+trivial_numeric_casts = "warn"
+unused_lifetimes = "warn"
+
+[lints.clippy]
+cargo = { level = "warn", priority = -1 }
+complexity = { level = "warn", priority = -1 }
+correctness = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+perf = { level = "warn", priority = -1 }
+style = { level = "warn", priority = -1 }
+suspicious = { level = "warn", priority = -1 }
+
+# Restriction lints from the guidelines.
+allow_attributes_without_reason = "warn"
+as_pointer_underscore = "warn"
+assertions_on_result_states = "warn"
+clone_on_ref_ptr = "warn"
+deref_by_slicing = "warn"
+disallowed_script_idents = "warn"
+empty_drop = "warn"
+empty_enum_variants_with_brackets = "warn"
+empty_structs_with_brackets = "warn"
+fn_to_numeric_cast_any = "warn"
+if_then_some_else_none = "warn"
+map_err_ignore = "warn"
+redundant_type_annotations = "warn"
+renamed_function_params = "warn"
+semicolon_outside_block = "warn"
+undocumented_unsafe_blocks = "warn"
+unnecessary_safety_comment = "warn"
+unnecessary_safety_doc = "warn"
+unneeded_field_pattern = "warn"
+unused_result_ok = "warn"
+too_long_first_doc_paragraph = "warn"
+
+# Our own: overrides go through `#[expect(.., reason = ..)]`, and library code never panics.
+allow_attributes = "warn"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+print_stdout = "warn"
+print_stderr = "warn"

@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
+[Semantic Versioning](https://semver.org/).
+
+## 0.1.0 – unreleased
+
+First release. Each piece was written several times over in the Laravel for Rust packages of this family; this
+crate keeps one copy of it.
+
+### Added
+
+- `Pages` and `pages!`: write a package's frontend pages into an application's `resources/js` and check that the
+  application's copy is current, as the packages' `<name>:ui` commands and `assert_ui_current` did. A file where a
+  folder goes is now named as in the way, where the packages failed reading below it.
+- `is_secret_name`, `SecretNames` and `REMOVED`: one list of secret names for the packages' logs and records, the
+  union of the four lists in the audit log, the MCP log, the monitor and the developer tools. An application adds
+  parts of names with `also` and takes out whole names with `except`.
+- `ClientKey`: whom a rate limit counts, an IPv6 client by its /64.
+- `sha256_hex` and `same_hash`: how a random secret is stored and compared in constant time.
