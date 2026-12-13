@@ -21,8 +21,7 @@ use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 /// # Ok::<(), std::net::AddrParseError>(())
 /// ```
 ///
-/// The key is written as Rust writes an address, the shortest way (`2001:db8::/64`); a package that counted by the
-/// /64 with a key of its own before may have written it otherwise, so its limits start again once.
+/// The key is written as Rust writes an address, the shortest way (`2001:db8::/64`).
 ///
 /// Pass the address the framework trusts, `request.ip()`, which already looks through the application's proxies.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

@@ -1,15 +1,15 @@
 //! Which names hold a secret, so that their values stay out of logs and records.
 //!
 //! The names follow Rails' `filter_parameters` and the OWASP Logging Cheat Sheet's data to exclude: passwords, keys,
-//! tokens, credentials, session ids and certificates (OWASP ASVS 4.0.3 V7.1.1). They are what the four packages that
-//! kept secrets out had each listed, taken together: a name one of them kept out stays out with all of them.
+//! tokens, credentials, session ids and certificates (OWASP ASVS 4.0.3 V7.1.1), and the secret parameters of OAuth
+//! (RFC 7636 `code_verifier`, RFC 7523 `client_assertion`).
 
 /// What a secret's value becomes where a package keeps a record of it.
 pub const REMOVED: &str = "[removed]";
 
 /// Parts of a name that mark it as a secret wherever they appear, compared without regard to case and with `-` and
 /// `.` read as `_`, so `X-Api-Key` holds `api_key` and `PHPSESSID` holds `sessid`.
-const SECRET_PARTS: [&str; 16] = [
+const SECRET_PARTS: [&str; 19] = [
     "passw",
     "passphrase",
     "secret",
@@ -26,11 +26,15 @@ const SECRET_PARTS: [&str; 16] = [
     "api_key",
     "apikey",
     "private_key",
+    "code_verifier",
+    "assertion",
+    "hmac",
 ];
 
 /// Words that mark a name as a secret only as a whole word of it, so that `pinned` or `assault` stay readable.
-const SECRET_WORDS: [&str; 12] = [
-    "pwd", "otp", "totp", "pin", "jwt", "salt", "ssn", "cvv", "cvc", "sid", "dsn", "mnemonic",
+const SECRET_WORDS: [&str; 18] = [
+    "pwd", "pw", "pass", "auth", "otp", "totp", "pin", "jwt", "salt", "ssn", "cvv", "cvc", "sid", "dsn", "mnemonic",
+    "sig", "nonce", "refresh",
 ];
 
 /// Last words that mark a name as a secret, as in `api_key`, `privateKey` or `recovery_codes`, unless the word before
@@ -62,7 +66,7 @@ const NOT_SECRET_BEFORE: [&str; 16] = [
 ///
 /// A name is split into words at anything but letters and digits and where a capital follows a small letter, so
 /// `X-Api-Key`, `api.key`, `api_key` and `apiKey` are the same name. It is a secret by a part, wherever it appears
-/// (`passw`, `token`, `session`, `api_key`, …), by a whole word (`pin`, `otp`, `jwt`, …), or by its last word
+/// (`passw`, `token`, `session`, `api_key`, …), by a whole word (`pin`, `otp`, `auth`, …), or by its last word
 /// (`privateKey`, `recovery_codes`, but not `primary_key` or `zip_code`).
 ///
 /// ```
@@ -182,8 +186,6 @@ fn words(name: &str) -> impl Iterator<Item = String> {
 mod tests {
     use super::*;
 
-    // The names the packages' own lists were tested with before they came here: laravel-rust-mcp-access,
-    // laravel-rust-audit, laravel-rust-monitor and laravel-rust-devtools.
     const SECRETS: &[&str] = &[
         "password",
         "new_password",
@@ -231,6 +233,19 @@ mod tests {
         "apikey_id",
         "x_api_key_header",
         "idempotency_key",
+        "pass",
+        "pw",
+        "db_pass",
+        "auth",
+        "x-auth",
+        "sig",
+        "hmac",
+        "x-hub-hmac-sha256",
+        "nonce",
+        "refresh",
+        "code_verifier",
+        "client_assertion",
+        "SAMLAssertion",
     ];
 
     const NOT_SECRETS: &[&str] = &[
@@ -258,10 +273,17 @@ mod tests {
         "hotkey",
         "keywords",
         "spinner",
+        "author",
+        "oauth_client_id",
+        "passed",
+        "passenger",
+        "signal",
+        "state",
+        "refreshed_at",
     ];
 
     #[test]
-    fn every_name_the_packages_kept_out_is_a_secret() {
+    fn every_secret_name_is_found() {
         for name in SECRETS {
             assert!(is_secret_name(name), "{name}");
         }

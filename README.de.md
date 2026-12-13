@@ -7,7 +7,10 @@ Die kleinen Bausteine, die sich die [Laravel-for-Rust](https://laravel.com/rust/
 | `Pages` | Schreibt die Seiten eines Pakets in `resources/js` der Anwendung und lässt einen Test scheitern, wenn die Kopie der Anwendung nicht mehr die des Pakets ist. | jedem Paket mit Seiten und einem Befehl `<name>:ui` |
 | `is_secret_name`, `SecretNames` | Sagt, ob ein Feld, ein Header oder ein Parameter ein Geheimnis enthält, damit sein Wert nicht in Logs und Protokolle gelangt. | Audit, MCP-Protokoll, Monitor, DevTools |
 | `ClientKey` | Wen eine Drossel zählt: eine IPv4-Adresse so, wie sie ist, eine IPv6-Adresse nach ihrem /64. | Anmeldung, API-Tokens, OAuth |
+| `random_token`, `PlainSecret` | Zieht ein zufälliges Geheimnis, ohne abzustürzen, wenn das System keinen Zufall hat, und hält es aus jeder Logzeile, bis sein Client es hat. | API-Tokens, OAuth, Anmeldung |
 | `sha256_hex`, `same_hash` | Wie ein zufälliges Geheimnis, etwa ein API-Token, gespeichert und wieder verglichen wird. | API-Tokens, OAuth, Anmeldung |
+| `MenuItem` | Eine Seite eines Pakets für das Menü der Anwendung, als Daten. | jedes Paket mit Seiten |
+| `messages!` | Legt die Meldungen eines Pakets an, jede unter einem Namen, nach dem sie übersetzt wird. | API-Tokens, OAuth, MCP-Zugang, Rechte |
 
 Dies ist ein Community-Paket. Es wird nicht von Laravel erstellt, gepflegt oder empfohlen. English: [README.md](https://github.com/bastianhenneberg/laravel-rust-support/blob/main/README.md).
 
@@ -20,7 +23,8 @@ Eine Anwendung braucht das Crate selten selbst: Es kommt mit den Paketen. Es hat
 - **Dateien eines Pakets veröffentlichen** heißt in Laravel `vendor:publish`. Hier schreibt der Befehl des Pakets seine Seiten, ersetzt nur Dateien mit seiner eigenen ersten Zeile, schreibt nie durch einen symbolischen Link und ersetzt jede Datei in einem Schritt. Ein Test der Anwendung ruft `assert_current` auf: Nach `cargo update` ist die Testsuite rot, bis die Seiten neu geschrieben sind, statt still abzuweichen.
 - **Geheimnisse aus Logs heraushalten** ist in Laravel ein Konfigurations-Array (`$dontFlash`, Telescopes `hideRequestParameters`). Hier ist es eine getestete Funktion, die sich die Pakete teilen. Eine Anwendung ergänzt Namen oder nimmt sie aus, mit einem Wert: `SecretNames`.
 - **Drosseln** zählen in Laravel nach `$request->ip()`. Hier zählt ein `ClientKey` einen IPv6-Client nach seinem /64, dem Mindesten, was ein Anschluss bekommt. Wer darin die Adresse wechselt, bekommt keine neuen Versuche.
-- **Gespeicherte Tokens** sind in Sanctum `hash('sha256', $token)`. Hier ist das eine Funktion, dazu ein Vergleich, der gleich lange dauert, egal wie viel von einem Rateversuch stimmte.
+- **Gespeicherte Tokens** sind in Sanctum `Str::random(40)` und `hash('sha256', $token)`. Hier ist das Ziehen ein Fehler, den die Anfrage beantworten kann, kein Absturz, das Klartext-Token kann nicht aus Versehen in eine Logzeile geraten, und der Vergleich dauert gleich lange, egal wie viel von einem Rateversuch stimmte.
+- **Übersetzungen** gehen in Laravel nach ihrem Text, `__('Unauthenticated.')`. Hier hat jede Meldung einen Namen mit dem Präfix des Pakets, den `messages!` aus ihrer Konstante macht: Eine umformulierte Meldung behält ihre Übersetzung, und die Namen zweier Pakete können nicht kollidieren.
 
 ## Voraussetzungen
 
@@ -110,13 +114,11 @@ assert!(!secrets.is_secret("password_reset"));
 
 Ein Name wird in Wörter zerlegt, an allem außer Buchstaben und Ziffern und dort, wo ein Großbuchstabe auf einen Kleinbuchstaben folgt. `X-Api-Key`, `api.key`, `api_key` und `apiKey` sind also derselbe Name. Er enthält ein Geheimnis
 
-- durch einen Teil, irgendwo darin, mit `-` und `.` als `_` gelesen: `passw`, `passphrase`, `secret`, `token`, `crypt`, `credential`, `authorization`, `bearer`, `cookie`, `certificate`, `signature`, `session`, `sessid`, `api_key`, `apikey`, `private_key` (also bleiben auch `session_count` und `PHPSESSID` draußen);
-- durch ein ganzes Wort: `pwd`, `otp`, `totp`, `pin`, `jwt`, `salt`, `ssn`, `cvv`, `cvc`, `sid`, `dsn`, `mnemonic` (so bleibt `pinned` lesbar);
+- durch einen Teil, irgendwo darin, mit `-` und `.` als `_` gelesen: `passw`, `passphrase`, `secret`, `token`, `crypt`, `credential`, `authorization`, `bearer`, `cookie`, `certificate`, `signature`, `session`, `sessid`, `api_key`, `apikey`, `private_key`, `code_verifier`, `assertion`, `hmac` (also bleiben auch `session_count` und `PHPSESSID` draußen);
+- durch ein ganzes Wort: `pwd`, `pw`, `pass`, `auth`, `otp`, `totp`, `pin`, `jwt`, `salt`, `ssn`, `cvv`, `cvc`, `sid`, `dsn`, `mnemonic`, `sig`, `nonce`, `refresh` (so bleiben `pinned`, `author` und `passed` lesbar);
 - durch sein letztes Wort `key`, `keys`, `code` oder `codes` (`api_key`, `recovery_codes`), außer das Wort davor nennt etwas, das niemand geheim hält (`primary_key`, `zip_code`, `cache_key`, …).
 
-Das sind die vier Listen, die Audit-Log, MCP-Protokoll, Monitor und DevTools vorher je für sich hatten, zusammengenommen: Ein Name, den eine davon draußen hielt, bleibt bei allen draußen, und ein Test hält die Liste daran.
-
-Die Namen folgen Rails' `filter_parameters` und den „Data to exclude“ des [OWASP Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) (OWASP ASVS 4.0.3 V7.1.1). `REMOVED`, also `[removed]`, ist das, was aus dem Wert eines Geheimnisses wird, wo ein Paket ihn protokolliert.
+Die Namen folgen Rails' `filter_parameters` und den „Data to exclude“ des [OWASP Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html) (OWASP ASVS 4.0.3 V7.1.1), dazu den geheimen Parametern von OAuth ([RFC 7636](https://www.rfc-editor.org/rfc/rfc7636) `code_verifier`, [RFC 7523](https://www.rfc-editor.org/rfc/rfc7523) `client_assertion`). OAuths `state` bleibt lesbar: Es schützt eine einzige Weiterleitung, und `state` ist eine häufige Spalte, deren Änderungen ein Audit-Log zeigen soll; eine Anwendung, die es draußen haben will, ergänzt es mit `also`. `REMOVED`, also `[removed]`, ist das, was aus dem Wert eines Geheimnisses wird, wo ein Paket ihn protokolliert.
 
 `also` ergänzt Namensteile, die in einer Anwendung Geheimnisse sind, etwa `iban`. `except` nimmt ganze Namen aus, die nur wie ein Geheimnis aussehen, etwa ein Ja/Nein namens `password_reset`, Wort für Wort verglichen, `passwordReset` ist also derselbe Name; es geht allem anderen vor.
 
@@ -132,16 +134,52 @@ assert_eq!(format!("login:{}", ClientKey::from(ip)), "login:2001:db8:1:2::/64");
 
 Übergib die Adresse, der das Framework vertraut, `request.ip()`: Sie sieht schon durch die Proxies der Anwendung hindurch. Eine IPv4-Adresse in IPv6-Schreibweise (`::ffff:203.0.113.5`) zählt als die IPv4-Adresse. Das /64 folgt [RFC 4291 §2.5.1](https://www.rfc-editor.org/rfc/rfc4291#section-2.5.1) und [RFC 6177](https://www.rfc-editor.org/rfc/rfc6177).
 
-## Gespeicherte Geheimnisse
+## Zufällige Geheimnisse
 
 ```rust
-use laravel_rust_support::{same_hash, sha256_hex};
+use laravel_rust_support::{PlainSecret, random_token, same_hash, sha256_hex};
 
-let stored = sha256_hex("tok_7Hq…");
-assert!(same_hash(&stored, &sha256_hex("tok_7Hq…")));
+let plain = PlainSecret::from(format!("tok_{}", random_token(43)?));
+let stored = sha256_hex(plain.expose());
+
+assert!(same_hash(&stored, &sha256_hex(plain.expose())));
+assert_eq!(format!("{plain:?}"), "PlainSecret([removed])");
+# Ok::<(), laravel_rust_support::NoRandomness>(())
 ```
 
-Ein schneller Hash genügt für ein Geheimnis mit mindestens 112 zufälligen Bits ([NIST SP 800-63B §5.1.2.2](https://pages.nist.gov/800-63-3/sp800-63b.html#sec5)), etwa ein Token, das das Paket mit `str::random` des Frameworks erzeugt hat. Nie für ein Passwort: Das braucht den langsamen Hash des Frameworks.
+`random_token` zieht Buchstaben und Ziffern vom Betriebssystem, je etwa 5,95 Bit, 43 davon also etwa 256 Bit. Hat das System keinen Zufall zu geben, kommt `NoRandomness` zurück, und die Anfrage antwortet mit einem Fehler, wo `str::random` des Frameworks abstürzt.
+
+`PlainSecret` hält ein Geheimnis, bis sein Client es hat: Nur `expose` zeigt es, seine Debug-Ausgabe ist `PlainSecret([removed])`, und es hat weder `Display` noch `Serialize`.
+
+Ein schneller Hash genügt für ein Geheimnis mit mindestens 112 zufälligen Bits ([NIST SP 800-63B §5.1.2.2](https://pages.nist.gov/800-63-3/sp800-63b.html#sec5)), etwa eines aus `random_token`. Nie für ein Passwort: Das braucht den langsamen Hash des Frameworks.
+
+## Menüeinträge
+
+```rust
+use laravel_rust_support::MenuItem;
+
+let item = MenuItem::new("api-tokens.title", "/api-tokens", "api-tokens");
+assert_eq!(item.label, "api-tokens.title");
+```
+
+`menu()` eines Pakets gibt seine Seiten als `MenuItem`s: den Schlüssel des Namens im Wortlaut des Pakets, die Adresse, unter der die Anwendung seine Routen eingehängt hat, und den Schalter, der an sein muss. Wo sie erscheinen, entscheidet die Anwendung. Ein Paket exportiert den Typ weiter, `pub use laravel_rust_support::MenuItem;`, damit die Anwendung dieses Crate nicht braucht.
+
+## Meldungen
+
+```rust
+mod messages {
+    laravel_rust_support::messages! {
+        prefix = "api_tokens_";
+
+        /// The message of a `401`: the request carries no token, or one that doesn't work.
+        UNAUTHENTICATED = "Unauthenticated.";
+    }
+}
+
+assert_eq!(messages::MESSAGES, [("api_tokens_unauthenticated", "Unauthenticated.")]);
+```
+
+Jede Meldung wird eine `pub const` mit ihrem englischen Text und ein Eintrag in `MESSAGES` unter ihrem Namen: Präfix und Name der Konstante in Kleinbuchstaben. Eine Anwendung übersetzt sie nach diesen Namen, so taucht eine neue Meldung nach einem Update in ihren Übersetzungen auf, und eine umformulierte behält ihre Übersetzung. Zwei Meldungen mit demselben Text oder ein Präfix mit anderem als ASCII-Buchstaben, Ziffern und `_` kompilieren nicht.
 
 ## Grenzen
 

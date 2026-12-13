@@ -4,6 +4,40 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## 0.1.2 – 2026-12-13
+
+### Added
+
+- `random_token(length)`: random letters and digits from the operating system, as the packages' tokens, secrets and
+  links are made, returning `NoRandomness` where the framework's `str::random` panics when the system has no
+  randomness to give.
+- `PlainSecret`: a secret as its client gets it, once. Only `expose` shows it; its debug output is
+  `PlainSecret([removed])`, and it has no `Display` and no `Serialize`. It replaces the API tokens' `PlainTextToken`
+  and the OAuth server's `PlainSecret`, whose debug output said `[redacted]`.
+- `MenuItem`: a package's page for the application's menu, with its label, address and flag, made with
+  `MenuItem::new`. Six packages had a copy of their own.
+- `messages!`: declares the messages a package answers with as constants and lists them in `MESSAGES`, each under
+  the package's prefix and the constant's name in lowercase. Two messages with the same text, or a prefix with
+  anything but ASCII letters, digits and `_`, don't compile.
+
+### Changed
+
+- `is_secret_name` finds more secrets: the parts `code_verifier`, `assertion` and `hmac`, and the whole words `pw`,
+  `pass`, `auth`, `sig`, `nonce` and `refresh`, so OAuth's PKCE verifier and client assertion, a short password
+  field, an `X-Auth` header and a signature stay out of logs and records. A name kept out before is still kept out.
+  OAuth's `state` stays readable on purpose: an application that wants it out adds it with `SecretNames::also`.
+
+### Upgrading
+
+- A log or record of a package that uses this list now shows `[removed]` for a field named, for example, `auth`,
+  `pass` or `refresh`, where it showed the value before. An application that needs such a field readable takes it
+  out with `SecretNames::except`.
+
+### Documentation
+
+- The documentation of `is_secret_name` and `ClientKey` no longer tells where they came from; the 0.1.0 entry
+  below does.
+
 ## 0.1.1 – 2026-12-10
 
 ### Fixed
