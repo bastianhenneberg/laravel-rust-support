@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## 0.1.3 – 2026-12-18
+
+### Documentation
+
+- The README is short: what the crate does, its examples and its status, with a note at the top that this is a community
+  package, not made by Laravel. The reference moved to the guide on docs.rs (`docs/guide.md`, the crate documentation),
+  whose examples compile as doctests, those of `Pages` aside.
+- The crate metadata links the documentation and says it is a community package.
+- The quick start first names what the crate needs, Rust 1.99, and that it doesn't depend on Laravel for Rust.
+
 ## 0.1.2 – 2026-12-13
 
 ### Added
@@ -50,8 +60,8 @@ All notable changes to this project are documented here. The format follows
 
 ## 0.1.0 – 2026-12-09
 
-First release. Each piece was written several times over in the Laravel for Rust packages of this family; this
-crate keeps one copy of it.
+First release. Each piece was written several times over in this author's Laravel for Rust packages; this crate keeps
+one copy of it.
 
 ### Added
 
