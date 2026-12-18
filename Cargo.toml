@@ -3,16 +3,17 @@ name = "laravel-rust-support"
 version = "0.1.2"
 edition = "2024"
 rust-version = "1.99"
-description = "What the Laravel for Rust packages share: writing a package's pages into an application, telling secret names, throttle keys for clients, random secrets and their hashes, menu items and messages."
+description = "Shared code of one author's community packages for Laravel for Rust: writing a package's pages into an application, detecting sensitive field names, throttle keys for clients, random secrets and their hashes, menu items and messages. Community package, not by Laravel."
+documentation = "https://docs.rs/laravel-rust-support"
 license = "MIT"
 repository = "https://github.com/bastianhenneberg/laravel-rust-support"
 readme = "README.md"
 keywords = ["laravel", "support", "redaction", "rate-limit", "inertia"]
 categories = ["web-programming"]
-include = ["/src/**", "/Cargo.toml", "/README.md", "/LICENSE", "/CHANGELOG.md"]
+include = ["/src/**", "/docs/guide.md", "/Cargo.toml", "/README.md", "/LICENSE", "/CHANGELOG.md"]
 
 # No dependency on laravel-rust: a new framework version never waits for this crate. Each of these comes with the
-# framework already, which uses it itself (laravel-rust-core and laravel-rust-http 0.2 and 0.3): RustCrypto's sha2
+# framework already, which uses it itself (laravel-rust-core and laravel-rust-http 0.2 to 0.4): RustCrypto's sha2
 # (MIT/Apache-2.0) and hex (MIT/Apache-2.0) write the stored SHA-256, dalek's subtle (BSD-3-Clause) compares it in
 # constant time, rust-random's getrandom (MIT/Apache-2.0) draws a token from the operating system, and serde
 # (MIT/Apache-2.0) writes a menu item for the page.

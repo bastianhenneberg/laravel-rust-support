@@ -1,9 +1,14 @@
-//! What the Laravel for Rust packages share, so that each piece is written, tested and fixed in one place.
+//! Shared code of one author's community packages for Laravel for Rust, so that each piece is written, tested and
+//! fixed in one place.
 //!
-//! Early release: the API may still change before 1.0. Versions follow semver, so a change that breaks your code
-//! comes with a new minor version (0.x) and a note in CHANGELOG.md. Report vulnerabilities privately as described in
-//! [SECURITY.md].
+//! This is a community package. It is not made, maintained or endorsed by Laravel. An application rarely needs it
+//! itself: this author's other `laravel-rust-*` packages bring it along.
 //!
+//! Early and moving with Laravel for Rust (0.x). A minor version can break your code; every break is listed in the
+//! [CHANGELOG] with the steps to upgrade. Security fixes go to the latest minor version: report a vulnerability
+//! privately as described in [SECURITY.md].
+//!
+//! [CHANGELOG]: https://github.com/bastianhenneberg/laravel-rust-support/blob/main/CHANGELOG.md
 //! [SECURITY.md]: https://github.com/bastianhenneberg/laravel-rust-support/blob/main/SECURITY.md
 //!
 //! - [`Pages`] writes the frontend pages a package brings into an application's `resources/js`, and tells a test
@@ -16,8 +21,10 @@
 //! - [`MenuItem`] is a package's page for the application's menu.
 //! - [`messages!`] declares the messages a package answers with, each under a name to translate it by.
 //!
-//! The crate doesn't depend on `laravel-rust`, so it fits every framework version the packages are on.
-
+//! The crate doesn't depend on `laravel-rust`, so it fits every framework version the packages are on. The sections
+//! below show each piece in detail.
+//!
+#![doc = include_str!("../docs/guide.md")]
 #![warn(missing_docs, missing_debug_implementations)]
 
 mod client;
@@ -31,6 +38,7 @@ mod token;
 #[doc(hidden)]
 pub use messages::__private;
 
+// The README's example runs as a doctest of its own; both READMEs show the same code, checked by tests/readme.rs.
 #[cfg(doctest)]
 #[doc = include_str!("../README.md")]
 struct ReadmeDoctests;

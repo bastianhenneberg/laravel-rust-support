@@ -8,8 +8,8 @@ use crate::REMOVED;
 /// A random string of `length` letters and digits, for a token, a client secret or a link, with about 5.95 bits of
 /// randomness a character.
 ///
-/// Unlike the framework's `str::random`, it doesn't panic when the operating system has no randomness to give: the
-/// request that needed it fails with an error instead.
+/// Unlike `str::random`, which the `laravel` crate exports, it doesn't panic when the operating system has no
+/// randomness to give: the request that needed it fails with an error instead.
 ///
 /// ```
 /// let token = laravel_rust_support::random_token(43)?;

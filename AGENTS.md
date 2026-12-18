@@ -47,7 +47,7 @@ Load the relevant skill under `.agents/skills/` (Claude Code finds them through 
   `unwrap`/`expect`/`panic!`/`todo!` outside tests, no `#[allow]`); `lib.rs` adds `missing_docs`.
   Fix a lint rather than silencing it; when silencing is right, use `#[expect(.., reason = "..")]`.
 - Standards first: secret names follow the OWASP Logging Cheat Sheet and Rails' `filter_parameters`, the /64
-  RFC 4291 and RFC 6177, the stored hash NIST SP 800-63B. The README names the source.
+  RFC 4291 and RFC 6177, the stored hash NIST SP 800-63B. The guide (`docs/guide.md`) names the source.
 - No dead code, leftovers or comments that narrate the code; comments only for a non-obvious *why*.
 - Semver: anything public changes only in a new minor version while the crate is 0.x, with a `CHANGELOG.md` entry
   that says what a package does about it. A name that becomes a secret is a change of behaviour for every package's
