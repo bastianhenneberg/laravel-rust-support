@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## 0.1.4 – 2026-12-21
+
+### Documentation
+
+- The examples of `Pages`, in the guide and on the type, run as doctests: this crate stands in for a package and
+  writes its own two example pages into a temporary application. A package's command, which needs Laravel for Rust,
+  is described in a sentence instead of shown uncompiled.
+
 ## 0.1.3 – 2026-12-18
 
 ### Documentation
