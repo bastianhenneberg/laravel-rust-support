@@ -34,7 +34,7 @@ A package keeps its pages in its own `resources/js`, in two folders named after 
 `pages/vendor/<name>` for the pages Inertia renders and `vendor/<name>` for what they share. The application gets the
 same paths.
 
-This crate stands in for a package here: its repository has two such files, which no published crate contains.
+This crate stands in for a package here, with the two such files it brings for this example.
 
 ```rust
 use std::path::Path;

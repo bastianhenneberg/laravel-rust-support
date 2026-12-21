@@ -10,7 +10,7 @@ repository = "https://github.com/bastianhenneberg/laravel-rust-support"
 readme = "README.md"
 keywords = ["laravel", "support", "redaction", "rate-limit", "inertia"]
 categories = ["web-programming"]
-include = ["/src/**", "/docs/guide.md", "/Cargo.toml", "/README.md", "/LICENSE", "/CHANGELOG.md"]
+include = ["/src/**", "/resources/js/**", "/docs/guide.md", "/Cargo.toml", "/README.md", "/LICENSE", "/CHANGELOG.md"]
 
 # No dependency on laravel-rust: a new framework version never waits for this crate. Each of these comes with the
 # framework already, which uses it itself (laravel-rust-core and laravel-rust-http 0.2 to 0.4): RustCrypto's sha2
