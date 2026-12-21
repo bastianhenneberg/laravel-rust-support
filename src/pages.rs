@@ -18,35 +18,33 @@ use std::path::{Path, PathBuf};
 /// The pages a package brings, by their path below `resources/js`, with their contents.
 ///
 /// A package builds it with [`pages!`](crate::pages!), which reads each file from the package's own `resources/js`
-/// when it compiles, and calls it from its command and from its `assert_ui_current`:
+/// when it compiles, and calls it from its command and from its `assert_ui_current`. Here this crate stands in for a
+/// package, with the two files of its repository:
 ///
-/// ```ignore
-/// use laravel::config::{Section, app::App};
-/// use laravel::console::{Console, command};
+/// ```
 /// use laravel_rust_support::Pages;
 ///
-/// const PAGES: Pages = laravel_rust_support::pages![
-///     "pages/vendor/api-tokens/tokens/Index.tsx",
-///     "vendor/api-tokens/ui.tsx",
-/// ];
+/// const PAGES: Pages =
+///     laravel_rust_support::pages!["pages/vendor/support/Example.tsx", "vendor/support/frame.tsx"];
 ///
-/// #[command("api-tokens:ui")]
-/// pub async fn write(app: Section<App>, console: &mut Console) -> laravel::Result<u8> {
-///     match PAGES.write(&app.resource_path("js")) {
-///         Ok(written) => {
-///             console.success(written.to_string());
-///             Ok(0)
-///         }
-///         Err(refusal) => {
-///             console.error(refusal.to_string());
-///             Ok(1)
-///         }
-///     }
+/// let application = tempfile::tempdir()?;
+/// let resources_js = application.path().join("resources/js");
+/// std::fs::create_dir_all(resources_js.join("components/ui"))?;
+/// for component in PAGES.shadcn_components() {
+///     std::fs::write(resources_js.join(format!("components/ui/{component}.tsx")), "export {};")?;
 /// }
 ///
-/// pub fn assert_ui_current(resources_js: impl AsRef<std::path::Path>) {
-///     PAGES.assert_current(resources_js.as_ref());
-/// }
+/// let written = PAGES.write(&resources_js).map_err(std::io::Error::other)?;
+/// assert_eq!(
+///     written.to_string(),
+///     format!(
+///         "The pages of laravel-rust-support {} are in resources/js/pages/vendor/support and \
+///          resources/js/vendor/support.",
+///         env!("CARGO_PKG_VERSION"),
+///     ),
+/// );
+/// PAGES.assert_current(&resources_js);
+/// # Ok::<(), std::io::Error>(())
 /// ```
 #[derive(Clone, Copy)]
 pub struct Pages {

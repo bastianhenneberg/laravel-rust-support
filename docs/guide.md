@@ -34,38 +34,50 @@ A package keeps its pages in its own `resources/js`, in two folders named after 
 `pages/vendor/<name>` for the pages Inertia renders and `vendor/<name>` for what they share. The application gets the
 same paths.
 
-```rust,ignore
-use laravel::config::{Section, app::App};
-use laravel::console::{Console, command};
+This crate stands in for a package here: its repository has two such files, which no published crate contains.
+
+```rust
+use std::path::Path;
+
 use laravel_rust_support::Pages;
 
 /// Every file the package writes, by its path below `resources/js`.
-const PAGES: Pages = laravel_rust_support::pages![
-    "pages/vendor/api-tokens/tokens/Index.tsx",
-    "vendor/api-tokens/i18n.ts",
-    "vendor/api-tokens/ui.tsx",
-];
+const PAGES: Pages = laravel_rust_support::pages!["pages/vendor/support/Example.tsx", "vendor/support/frame.tsx"];
 
-/// Write the package's pages into `resources/js`, replacing what an earlier version wrote there.
-#[command("api-tokens:ui")]
-pub async fn write(app: Section<App>, console: &mut Console) -> laravel::Result<u8> {
-    match PAGES.write(&app.resource_path("js")) {
+/// What the package's command does: writes the pages, or says why not.
+fn write(resources_js: &Path) -> u8 {
+    match PAGES.write(resources_js) {
         Ok(written) => {
-            console.success(written.to_string());
-            Ok(0)
+            println!("{written}");
+            0
         }
         Err(refusal) => {
-            console.error(refusal.to_string());
-            Ok(1)
+            eprintln!("{refusal}");
+            1
         }
     }
 }
 
 /// Fails the application's test when its copy of the pages isn't this version's.
-pub fn assert_ui_current(resources_js: impl AsRef<std::path::Path>) {
+pub fn assert_ui_current(resources_js: impl AsRef<Path>) {
     PAGES.assert_current(resources_js.as_ref());
 }
+
+let application = tempfile::tempdir()?;
+let resources_js = application.path().join("resources/js");
+assert_eq!(write(&resources_js), 1, "the shadcn/ui components are missing");
+
+std::fs::create_dir_all(resources_js.join("components/ui"))?;
+for component in PAGES.shadcn_components() {
+    std::fs::write(resources_js.join(format!("components/ui/{component}.tsx")), "export {};")?;
+}
+assert_eq!(write(&resources_js), 0);
+assert_ui_current(&resources_js);
+# Ok::<(), std::io::Error>(())
 ```
+
+In a package, `write` is the body of its command, `#[command("api-tokens:ui")]` with `laravel-rust`: it writes into
+`app.resource_path("js")`, prints with `console.success` and `console.error`, and returns `Ok(0)` or `Ok(1)`.
 
 `pages!` reads each file when the package compiles, and takes the crate's name and version from Cargo. Every file the
 application gets begins with a line that names the package and its version; the command replaces and removes only files
@@ -83,16 +95,15 @@ It writes nothing, and says what to do, while
 refusal holds: the missing components, each path in the way with an `Obstacle`, and for a file that can't be read or
 written, the `Action` and the system's error.
 
-A package's own test keeps its list complete:
+A package's own test keeps its list complete, with this in a `#[test]`:
 
-```rust,ignore
-#[test]
-fn the_list_names_every_file_of_the_package_folders() -> std::io::Result<()> {
-    let own = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("resources/js");
+```rust
+# const PAGES: laravel_rust_support::Pages =
+#     laravel_rust_support::pages!["pages/vendor/support/Example.tsx", "vendor/support/frame.tsx"];
+let own = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("resources/js");
 
-    assert_eq!(PAGES.unlisted(&own)?, Vec::<String>::new());
-    Ok(())
-}
+assert_eq!(PAGES.unlisted(&own)?, Vec::<String>::new());
+# Ok::<(), std::io::Error>(())
 ```
 
 # Secret names
