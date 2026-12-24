@@ -8,6 +8,9 @@
 //! The pages are built from the application's shadcn/ui components, which shadcn puts at `@/components/ui/<name>` in
 //! every application, so they look like the rest of it. Nothing is written while one of them is missing.
 
+// `laravel-rust-wayfinder` writes its generated files by the same rule, never through a symbolic link, in its
+// `src/files.rs`. A change to the rule belongs in both.
+
 use std::collections::BTreeSet;
 use std::error::Error;
 use std::fmt;

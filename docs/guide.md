@@ -197,6 +197,10 @@ constant's name in lowercase. An application translates them by these names, so 
 its translations and a reworded one keeps its translation. Two messages with the same text, or a prefix with anything
 but ASCII letters, digits and `_`, don't compile.
 
+A package on Laravel for Rust 0.5 translates with the framework instead: plain constants, `lang::get!` and its own
+`lang/<locale>.json`, registered with `app.translations`. The macro stays until this author's packages have moved, and
+goes in a later version.
+
 # Limitations
 
 - `Pages` writes through `std::fs` and relies on `rename` replacing a file in one step, as it does on Linux, macOS and

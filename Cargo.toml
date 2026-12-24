@@ -13,7 +13,7 @@ categories = ["web-programming"]
 include = ["/src/**", "/resources/js/**", "/docs/guide.md", "/Cargo.toml", "/README.md", "/LICENSE", "/CHANGELOG.md"]
 
 # No dependency on laravel-rust: a new framework version never waits for this crate. Each of these comes with the
-# framework already, which uses it itself (laravel-rust-core and laravel-rust-http 0.2 to 0.4): RustCrypto's sha2
+# framework already, which uses it itself (laravel-rust-core and laravel-rust-http 0.2 to 0.5): RustCrypto's sha2
 # (MIT/Apache-2.0) and hex (MIT/Apache-2.0) write the stored SHA-256, dalek's subtle (BSD-3-Clause) compares it in
 # constant time, rust-random's getrandom (MIT/Apache-2.0) draws a token from the operating system, and serde
 # (MIT/Apache-2.0) writes a menu item for the page.

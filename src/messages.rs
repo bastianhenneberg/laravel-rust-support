@@ -48,6 +48,10 @@
 ///     UNAUTHENTICATED = "Unauthenticated.";
 /// }
 /// ```
+///
+/// For packages whose messages laravel-rust-localization before 0.9 translates by these names. A package on Laravel for
+/// Rust 0.5 needs no names: it keeps its messages as plain constants, answers with `lang::get!`, and brings its
+/// `lang/<locale>.json` with `app.translations`. The macro goes in a later version, when no package uses it any more.
 #[macro_export]
 macro_rules! messages {
     (prefix = $prefix:literal; $($(#[$doc:meta])* $constant:ident = $text:literal;)*) => {

@@ -23,6 +23,8 @@ use crate::REMOVED;
 ///
 /// [`NoRandomness`] when the operating system can't provide random bytes.
 pub fn random_token(length: usize) -> Result<String, NoRandomness> {
+    // The framework has the same function as `laravel_core::str::try_random`, which the `laravel` crate doesn't export.
+    // Remove this one with `NoRandomness` as soon as `laravel::str::try_random` is public.
     const ALPHABET: &[u8; 62] = b"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     // 248 is the largest multiple of 62 a byte holds: a byte above it would make the first letters likelier.
     const UNBIASED_BELOW: u8 = 248;
