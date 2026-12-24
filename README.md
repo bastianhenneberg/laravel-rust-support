@@ -1,8 +1,7 @@
 # Laravel Rust Support
 
 The small pieces one author's community packages for [Laravel for Rust](https://github.com/laravel/rust-framework)
-share: writing a package's pages, detecting sensitive field names, throttle keys, random secrets, menu items and
-messages.
+share: writing a package's pages, detecting sensitive field names, random secrets, menu items and messages.
 
 This is a community package. It is not made, maintained or endorsed by Laravel.
 
@@ -21,7 +20,6 @@ service provider, no routes and no dependency on `laravel-rust`.
   the application's copy is out of date.
 - **`is_secret_name`, `SecretNames`** tell whether a field, header or parameter holds a secret, so its value stays out
   of logs and records.
-- **`ClientKey`** is whom a rate limit counts: an IPv4 address as it is, an IPv6 address by its /64.
 - **`random_token`, `PlainSecret`, `sha256_hex`, `same_hash`** draw a random secret, returning an error if the
   operating system's randomness is unavailable, keep it out of debug output, and store and compare it.
 - **`MenuItem`** is a package's page for the application's menu.
@@ -48,7 +46,7 @@ assert!(!secrets.is_secret("password_reset"));
 ```
 
 The [documentation on docs.rs](https://docs.rs/laravel-rust-support) shows each piece, with the rules behind the
-secret names and the throttle keys.
+secret names.
 
 ## Status
 

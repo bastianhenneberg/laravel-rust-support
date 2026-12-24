@@ -3,12 +3,12 @@ name = "laravel-rust-support"
 version = "0.1.4"
 edition = "2024"
 rust-version = "1.99"
-description = "Shared code of one author's community packages for Laravel for Rust: writing a package's pages into an application, detecting sensitive field names, throttle keys for clients, random secrets and their hashes, menu items and messages. Community package, not by Laravel."
+description = "Shared code of one author's community packages for Laravel for Rust: writing a package's pages into an application, detecting sensitive field names, random secrets and their hashes, menu items and messages. Community package, not by Laravel."
 documentation = "https://docs.rs/laravel-rust-support"
 license = "MIT"
 repository = "https://github.com/bastianhenneberg/laravel-rust-support"
 readme = "README.md"
-keywords = ["laravel", "support", "redaction", "rate-limit", "inertia"]
+keywords = ["laravel", "support", "redaction", "secrets", "inertia"]
 categories = ["web-programming"]
 include = ["/src/**", "/resources/js/**", "/docs/guide.md", "/Cargo.toml", "/README.md", "/LICENSE", "/CHANGELOG.md"]
 

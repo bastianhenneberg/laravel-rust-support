@@ -7,8 +7,6 @@
 - **Keeping secrets out of logs and records** is configured per tool in Laravel (`$dontFlash` for flashed input,
   Telescope's `hideRequestParameters`). Here it is one tested function the packages share, and an application adds or
   takes out names with a value, `SecretNames`.
-- **Rate limits** count `$request->ip()` in Laravel. Here a `ClientKey` counts an IPv6 client by its /64, the least one
-  subscriber holds, so changing addresses inside it buys no new attempts.
 - **Stored tokens** are `Str::random(40)` and `hash('sha256', $token)` in Sanctum. Here drawing one is an error the
   request can answer, not a panic (the `laravel` crate exports only the panicking `str::random`), and the plain token
   can't reach a log line by accident.
@@ -141,21 +139,6 @@ it with `also`. `REMOVED`, `[removed]`, is what a secret's value becomes where a
 `also` adds parts of names that are secrets in one application, such as `iban`. `except` takes out whole names that only
 look like a secret, such as a yes or no called `password_reset`, compared word by word, so `passwordReset` is the same
 name; it wins over everything else.
-
-# Throttle keys
-
-```rust
-use std::net::IpAddr;
-use laravel_rust_support::ClientKey;
-
-let ip: IpAddr = "2001:db8:1:2:aaaa::1".parse()?;
-assert_eq!(format!("login:{}", ClientKey::from(ip)), "login:2001:db8:1:2::/64");
-# Ok::<(), std::net::AddrParseError>(())
-```
-
-Pass the address the framework trusts, `request.ip()`, which already looks through the application's proxies. An IPv4
-address written as IPv6 (`::ffff:203.0.113.5`) counts as the IPv4 address. The /64 follows [RFC 4291
-§2.5.1](https://www.rfc-editor.org/rfc/rfc4291#section-2.5.1) and [RFC 6177](https://www.rfc-editor.org/rfc/rfc6177).
 
 # Random secrets
 

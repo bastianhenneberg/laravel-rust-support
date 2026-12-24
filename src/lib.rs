@@ -15,7 +15,6 @@
 //!   when the application's copy is no longer the package's.
 //! - [`is_secret_name`] and [`SecretNames`] tell whether a field, header or parameter holds a secret, so that it
 //!   stays out of logs and records.
-//! - [`ClientKey`] is whom a rate limit counts: an IPv6 client by its /64.
 //! - [`random_token`] draws a random secret, [`PlainSecret`] holds it until its client has it, and [`sha256_hex`]
 //!   and [`same_hash`] store it and compare it again.
 //! - [`MenuItem`] is a package's page for the application's menu.
@@ -27,7 +26,6 @@
 #![doc = include_str!("../docs/guide.md")]
 #![warn(missing_docs, missing_debug_implementations)]
 
-mod client;
 mod digest;
 mod menu;
 mod messages;
@@ -43,7 +41,6 @@ pub use messages::__private;
 #[doc = include_str!("../README.md")]
 struct ReadmeDoctests;
 
-pub use client::ClientKey;
 pub use digest::{same_hash, sha256_hex};
 pub use menu::MenuItem;
 pub use pages::{Action, Obstacle, Pages, Refusal, Written};

@@ -5,7 +5,7 @@ be read and reused by others, so it is held to library standards, not applicatio
 
 ## Layout
 
-- The crate is the repository root: `src/` with one module per piece (`pages`, `secrets`, `client`, `digest`),
+- The crate is the repository root: `src/` with one module per piece (`pages`, `secrets`, `token`, `digest`, `menu`, `messages`),
   tests of the public API in `tests/`, inner workings in the modules' own tests.
 - `resources/js/` — two files that stand in for a package's pages in `tests/pages.rs`. The published crate leaves
   them out (`include` in `Cargo.toml`).
