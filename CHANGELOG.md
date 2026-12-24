@@ -4,6 +4,25 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## 0.2.0 – 2026-12-24
+
+### Removed
+
+- `ClientKey`. Laravel for Rust 0.5 has the same key for a rate limit: `request.ip_network()`, an IPv4 address as it
+  is and an IPv6 address by its /64.
+
+### Documentation
+
+- `messages!` says that it goes in a later version: a package on Laravel for Rust 0.5 translates its messages with
+  `lang::get!` and brings its own `lang/<locale>.json`.
+
+### Upgrading
+
+- Replace `ClientKey::from(request.ip())` with `request.ip_network()`. For an address and its /64 the key reads the
+  same, so running limits keep counting.
+- An application that only gets this crate through a package has nothing to do for it: the pages carry the package's
+  version, so neither its command, such as `laravel api-tokens:ui`, nor `laravel wayfinder:generate` has to run.
+
 ## 0.1.4 – 2026-12-21
 
 ### Documentation
