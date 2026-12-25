@@ -13,6 +13,9 @@
 - **Translations** often go by their text in Laravel, `__('Unauthenticated.')`. Here every message has a name with the
   package's prefix, made by `messages!` from its constant, so a reworded message keeps its translation and two packages'
   names can't collide.
+- **A label to translate** is any string handed to `__()` in Laravel, and a key left over from before reads as a text.
+  Here a package that shows a label takes a `Text`, which only `text!("…")` makes: a key by name doesn't compile, and a
+  test of the application finds every text where it is spelled.
 
 # Requirements
 
@@ -176,6 +179,24 @@ assert_eq!(item.label, "api-tokens.title");
 A package's `menu()` gives its pages as `MenuItem`s: the key of the name in the package's wording, the address where the
 application mounted its routes, and the flag that has to be on. The application decides where they show up. A package
 re-exports the type, `pub use laravel_rust_support::MenuItem;`, so the application doesn't need this crate.
+
+# Texts
+
+```rust
+use laravel_rust_support::{Text, text};
+
+const ROLES: Text = text!("Manage roles");
+assert_eq!(ROLES.english(), "Manage roles");
+```
+
+A `Text` is an English text that is the key of its translation, as Laravel for Rust translates: the label of a
+permission, a token's ability or a tenant's setting. Only `text!` makes one, from a string literal, also in a `const`.
+A key by name, words of lowercase letters, digits, `_` and `-` with dots between them such as
+`permissions.roles.manage`, stops the build. A package that takes a label takes a `Text` and re-exports it with the
+macro, `pub use laravel_rust_support::{Text, text};`, so the application doesn't need this crate.
+
+The crate doesn't depend on Laravel for Rust, so a `Text` doesn't translate itself: `lang::get!(text.english())` says it
+in the request's language. On a page it is the plain string it serializes to.
 
 # Messages
 

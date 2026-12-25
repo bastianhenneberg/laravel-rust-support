@@ -18,6 +18,8 @@
 //! - [`random_token`] draws a random secret, [`PlainSecret`] holds it until its client has it, and [`sha256_hex`]
 //!   and [`same_hash`] store it and compare it again.
 //! - [`MenuItem`] is a package's page for the application's menu.
+//! - [`Text`], which only [`text!`] makes, is an English text that is the key of its translation, such as a
+//!   permission's label: a key by name doesn't compile.
 //! - [`messages!`] declares the messages a package answers with, each under a name to translate it by.
 //!
 //! The crate doesn't depend on `laravel-rust`, so it fits every framework version the packages are on. The sections
@@ -31,6 +33,7 @@ mod menu;
 mod messages;
 mod pages;
 mod secrets;
+mod text;
 mod token;
 
 #[doc(hidden)]
@@ -45,4 +48,5 @@ pub use digest::{same_hash, sha256_hex};
 pub use menu::MenuItem;
 pub use pages::{Action, Obstacle, Pages, Refusal, Written};
 pub use secrets::{REMOVED, SecretNames, is_secret_name};
+pub use text::Text;
 pub use token::{NoRandomness, PlainSecret, random_token};

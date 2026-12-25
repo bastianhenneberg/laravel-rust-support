@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## 0.2.1 – 2026-12-25
+
+### Added
+
+- `Text` and `text!`: an English text that is the key of its translation, such as the label of a permission, a token's
+  ability or a tenant's setting. Only the macro makes one, from a string literal and also in a `const`; a key by name
+  such as `permissions.roles.manage` stops the build. It serializes to its plain string and is read with `english()`.
+  A package that takes a label takes a `Text`, so a test of the application finds every label where it is spelled.
+
 ## 0.2.0 – 2026-12-24
 
 ### Removed

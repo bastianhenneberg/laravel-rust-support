@@ -1,7 +1,7 @@
 # Laravel Rust Support
 
 The small pieces one author's community packages for [Laravel for Rust](https://github.com/laravel/rust-framework)
-share: writing a package's pages, detecting sensitive field names, random secrets, menu items and messages.
+share: writing a package's pages, detecting sensitive field names, random secrets, menu items, texts and messages.
 
 This is a community package. It is not made, maintained or endorsed by Laravel.
 
@@ -23,6 +23,8 @@ service provider, no routes and no dependency on `laravel-rust`.
 - **`random_token`, `PlainSecret`, `sha256_hex`, `same_hash`** draw a random secret, returning an error if the
   operating system's randomness is unavailable, keep it out of debug output, and store and compare it.
 - **`MenuItem`** is a package's page for the application's menu.
+- **`Text`, `text!`** are an English text that is the key of its translation, such as a permission's label; a key by
+  name doesn't compile.
 - **`messages!`** declares the messages a package answers with, each under a name to translate it by.
 
 ## Quick start

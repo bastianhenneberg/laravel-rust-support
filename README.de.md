@@ -2,7 +2,7 @@
 
 Die kleinen Bausteine, die sich die Community-Pakete eines Autors für [Laravel for
 Rust](https://github.com/laravel/rust-framework) teilen: die Seiten eines Pakets schreiben, sensible Feldnamen erkennen,
-zufällige Geheimnisse, Menüeinträge und Meldungen.
+zufällige Geheimnisse, Menüeinträge, Texte und Meldungen.
 
 Das ist ein Community-Paket. Laravel stellt es nicht her, pflegt es nicht und befürwortet es nicht.
 
@@ -25,6 +25,8 @@ behoben wird. Es hat keinen Service-Provider, keine Routen und hängt nicht von 
   Fehler zurück, wenn das Betriebssystem keinen Zufall liefert, halten es aus der Debug-Ausgabe heraus und speichern
   und vergleichen es.
 - **`MenuItem`** ist eine Seite eines Pakets für das Menü der Anwendung.
+- **`Text`, `text!`** sind ein englischer Text, der zugleich der Schlüssel seiner Übersetzung ist, etwa das Label eines
+  Rechts; ein Schlüssel mit Namen kompiliert nicht.
 - **`messages!`** legt die Meldungen eines Pakets an, jede unter einem Namen, nach dem sie übersetzt wird.
 
 ## Schnellstart
