@@ -1,6 +1,6 @@
 [package]
 name = "laravel-rust-support"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2024"
 rust-version = "1.99"
 description = "Shared code of one author's community packages for Laravel for Rust: writing a package's pages into an application, detecting sensitive field names, random secrets and their hashes, menu items, texts and messages. Community package, not by Laravel."
