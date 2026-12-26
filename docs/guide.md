@@ -192,8 +192,9 @@ assert_eq!(ROLES.english(), "Manage roles");
 A `Text` is an English text that is the key of its translation, as Laravel for Rust translates: the label of a
 permission, a token's ability or a tenant's setting. Only `text!` makes one, from a string literal, also in a `const`.
 A key by name, words of lowercase letters, digits, `_` and `-` with dots between them such as
-`permissions.roles.manage`, stops the build. A package that takes a label takes a `Text` and re-exports it with the
-macro, `pub use laravel_rust_support::{Text, text};`, so the application doesn't need this crate.
+`permissions.roles.manage`, with a package's namespace such as `mcp-access::tokens.write` or without, stops the build.
+Capitals don't make a key, so `Node.js` stays a text. A package that takes a label takes a `Text` and re-exports it with
+the macro, `pub use laravel_rust_support::{Text, text};`, so the application doesn't need this crate.
 
 The crate doesn't depend on Laravel for Rust, so a `Text` doesn't translate itself: `lang::get!(text.english())` says it
 in the request's language. On a page it is the plain string it serializes to.

@@ -55,7 +55,8 @@ impl Text {
 
 /// Spells a [`Text`] in English: `text!("Manage roles")`. It works in a `const`.
 ///
-/// A key by name, words of lowercase letters, digits, `_` and `-` with dots between them, doesn't compile:
+/// A key by name, words of lowercase letters, digits, `_` and `-` with dots between them, with a package's namespace or
+/// without, doesn't compile:
 ///
 /// ```compile_fail
 /// use laravel_rust_support::{Text, text};
@@ -80,15 +81,23 @@ macro_rules! text {
     }};
 }
 
-/// Whether `text` has the form of a key by name, such as `permissions.roles.manage`: words of lowercase letters,
-/// digits, `_` and `-` with dots between them.
+/// Whether `text` has the form of a key by name, such as `permissions.roles.manage` or a package's
+/// `mcp-access::tokens.write`: words of lowercase letters, digits, `_` and `-` with dots between them, after a
+/// namespace and `::` if any, and spaces at either end. Capitals don't make a key, so that `Node.js` stays a text.
 const fn is_dotted_key(text: &str) -> bool {
     let bytes = text.as_bytes();
+    let (mut at, mut end) = (0, bytes.len());
+    while at < end && bytes[at] == b' ' {
+        at += 1;
+    }
+    while end > at && bytes[end - 1] == b' ' {
+        end -= 1;
+    }
     let mut has_dot = false;
-    let mut at = 0;
-    while at < bytes.len() {
+    while at < end {
         match bytes[at] {
             b'.' => has_dot = true,
+            b':' if at + 1 < end && bytes[at + 1] == b':' => at += 1,
             b'a'..=b'z' | b'0'..=b'9' | b'_' | b'-' => {}
             _ => return false,
         }
@@ -104,7 +113,14 @@ mod tests {
 
     #[test]
     fn a_key_by_name_is_told_from_a_text() {
-        for key in ["permissions.roles.manage", "mcp-access.tokens.write", "a.b_2", "."] {
+        for key in [
+            "permissions.roles.manage",
+            "mcp-access.tokens.write",
+            "a.b_2",
+            ".",
+            "mcp-access::tokens.write",
+            " permissions.roles.manage ",
+        ] {
             assert!(is_dotted_key(key), "{key}");
         }
         for text in [
@@ -112,7 +128,15 @@ mod tests {
             "hidden account",
             "Theme saved.",
             "e.g. notes",
+            "Version 0.2",
+            "Use MCP",
+            "Node.js",
+            "ASP.NET",
+            "Time: 10.30",
+            "Note:",
+            "a::b",
             "email",
+            "  ",
             "",
         ] {
             assert!(!is_dotted_key(text), "{text}");
