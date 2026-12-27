@@ -4,6 +4,29 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## 0.3.0 – 2026-12-27
+
+### Added
+
+- `TrustedHosts`: the hosts an application trusts besides its own, written as for the framework's `trust_hosts`, and
+  with `issuer` the issuer the application is under each of them. The OAuth server and the MCP endpoint had a copy each,
+  and have to agree on it for a token to work. Where the copies differed, the OAuth server's way of reading a URL
+  stays: a host is read as browsers read it.
+- `bare_host`: a host as two are compared, in lower case, without a port, brackets or the dot that may end it.
+- `seconds_to_wait`: the wait over a rate limit in whole seconds, rounded up and at least one, as the framework's
+  `Retry-After` gives it. Four packages had a copy of their own.
+
+### Removed
+
+- `messages!`. 0.2.0 announced it, and no package uses it any more.
+
+### Upgrading
+
+- A package that still declares its messages with `messages!` keeps them as plain constants, answers with `lang::get!`,
+  and brings its own `lang/<locale>.json`, registered with `app.translations`.
+- An application that only gets this crate through a package has nothing to do for it. No table and no route parameter
+  comes from this crate, and neither a package's `:ui` command nor `laravel wayfinder:generate` has to run for it.
+
 ## 0.2.2 – 2026-12-26
 
 ### Fixed
