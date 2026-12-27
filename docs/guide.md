@@ -196,6 +196,49 @@ the macro, `pub use laravel_rust_support::{Text, text};`, so the application doe
 The crate doesn't depend on Laravel for Rust, so a `Text` doesn't translate itself: `lang::get!(text.english())` says it
 in the request's language. On a page it is the plain string it serializes to.
 
+# Trusted hosts and issuers
+
+```rust
+use laravel_rust_support::{TrustedHosts, bare_host};
+
+let hosts = TrustedHosts::new(["shop.example.com", "*.tenants.example.com"]);
+
+assert!(hosts.trusts("a.tenants.example.com:8443"));
+assert_eq!(
+    hosts.issuer("https://app.example.com", "https://Shop.Example.com:443/"),
+    "https://shop.example.com",
+);
+assert_eq!(
+    hosts.issuer("https://app.example.com", "https://elsewhere.example/"),
+    "https://app.example.com",
+);
+assert_eq!(bare_host("Shop.Example.com.:8443"), "shop.example.com");
+```
+
+A request names its host itself, so a package may believe it only once the application has said the host is its own. The
+list is written as for the framework's `trust_hosts`: a name, `*.` and a name for its subdomains, or `*`. Name `*` only
+when something before the application turns every other host away.
+
+`issuer` is the identifier of an authorization server ([RFC 8414 §2](https://www.rfc-editor.org/rfc/rfc8414#section-2))
+for the URL a request came to: `APP_URL` without a trailing slash, or the trusted host the request names, always written
+the same way. The OAuth server and the MCP endpoint both take it from here, so the resource a token is bound to is the
+one the endpoint accepts. A host is read as browsers read it ([WHATWG URL](https://url.spec.whatwg.org/#host-parsing)):
+in lower case, in Punycode, an IPv6 address in its shortest form.
+
+# Waiting for a rate limit
+
+```rust
+use std::time::Duration;
+
+use laravel_rust_support::seconds_to_wait;
+
+assert_eq!(seconds_to_wait(Duration::from_millis(1_001)), 2);
+```
+
+`seconds_to_wait` rounds up and says at least one, as `Retry-After` does ([RFC 9110
+§10.2.3](https://www.rfc-editor.org/rfc/rfc9110#section-10.2.3) takes whole seconds), so a message and its header name
+the same wait and neither invites a try that is still refused.
+
 # Limitations
 
 - `Pages` writes through `std::fs` and relies on `rename` replacing a file in one step, as it does on Linux, macOS and

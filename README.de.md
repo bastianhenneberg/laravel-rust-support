@@ -2,7 +2,7 @@
 
 Die kleinen Bausteine, die sich die Community-Pakete eines Autors für [Laravel for
 Rust](https://github.com/laravel/rust-framework) teilen: die Seiten eines Pakets schreiben, sensible Feldnamen erkennen,
-zufällige Geheimnisse, Menüeinträge und Texte.
+zufällige Geheimnisse, Menüeinträge, Texte und vertrauenswürdige Hosts.
 
 Das ist ein Community-Paket. Laravel stellt es nicht her, pflegt es nicht und befürwortet es nicht.
 
@@ -27,6 +27,9 @@ behoben wird. Es hat keinen Service-Provider, keine Routen und hängt nicht von 
 - **`MenuItem`** ist eine Seite eines Pakets für das Menü der Anwendung.
 - **`Text`, `text!`** sind ein englischer Text, der zugleich der Schlüssel seiner Übersetzung ist, etwa das Label eines
   Rechts; ein Schlüssel mit Namen kompiliert nicht.
+- **`TrustedHosts`, `bare_host`** sind die Hosts, denen eine Anwendung neben ihrem eigenen vertraut, und der Issuer,
+  der sie unter jedem davon ist.
+- **`seconds_to_wait`** ist die Wartezeit an einem Rate-Limit in ganzen Sekunden, wie `Retry-After` sie nennt.
 
 ## Schnellstart
 

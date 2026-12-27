@@ -6,7 +6,7 @@ be read and reused by others, so it is held to library standards, not applicatio
 ## Layout
 
 - The crate is the repository root: `src/` with one module per piece (`pages`, `secrets`, `token`, `digest`, `menu`,
-  `text`),
+  `text`, `host`, `wait`),
   tests of the public API in `tests/`, inner workings in the modules' own tests.
 - `resources/js/` — two files that stand in for a package's pages in `tests/pages.rs`. The published crate leaves
   them out (`include` in `Cargo.toml`).
@@ -37,7 +37,7 @@ Load the relevant skill under `.agents/skills/` (Claude Code finds them through 
 
 - No dependency on `laravel-rust`: a new framework version must never wait for this crate. A piece that needs the
   framework belongs in the package that uses it, or in the framework.
-- A dependency is one the framework already brings (`sha2`, `hex`, `subtle`), justified in `Cargo.toml` (license,
+- A dependency is one the framework already brings (`sha2`, `hex`, `subtle`, `url`), justified in `Cargo.toml` (license,
   maintenance, why std doesn't cover it); `cargo deny check` stays green.
 - Only what at least two packages share comes here. Wording a package prints keeps its text word for word, since
   the packages' own tests check it.

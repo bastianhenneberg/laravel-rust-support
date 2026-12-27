@@ -1,7 +1,7 @@
 # Laravel Rust Support
 
 The small pieces one author's community packages for [Laravel for Rust](https://github.com/laravel/rust-framework)
-share: writing a package's pages, detecting sensitive field names, random secrets, menu items and texts.
+share: writing a package's pages, detecting sensitive field names, random secrets, menu items, texts and trusted hosts.
 
 This is a community package. It is not made, maintained or endorsed by Laravel.
 
@@ -25,6 +25,8 @@ service provider, no routes and no dependency on `laravel-rust`.
 - **`MenuItem`** is a package's page for the application's menu.
 - **`Text`, `text!`** are an English text that is the key of its translation, such as a permission's label; a key by
   name doesn't compile.
+- **`TrustedHosts`, `bare_host`** are the hosts an application trusts besides its own, and the issuer it is under each.
+- **`seconds_to_wait`** is the wait over a rate limit in whole seconds, as `Retry-After` gives it.
 
 ## Quick start
 

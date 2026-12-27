@@ -20,6 +20,9 @@
 //! - [`MenuItem`] is a package's page for the application's menu.
 //! - [`Text`], which only [`text!`] makes, is an English text that is the key of its translation, such as a
 //!   permission's label: a key by name doesn't compile.
+//! - [`TrustedHosts`] is the hosts an application trusts besides its own, and the issuer it is under each of them;
+//!   [`bare_host`] writes a host as two are compared.
+//! - [`seconds_to_wait`] is the wait over a rate limit in whole seconds, as `Retry-After` gives it.
 //!
 //! The crate doesn't depend on `laravel-rust`, so it fits every framework version the packages are on. The sections
 //! below show each piece in detail.
@@ -28,11 +31,13 @@
 #![warn(missing_docs, missing_debug_implementations)]
 
 mod digest;
+mod host;
 mod menu;
 mod pages;
 mod secrets;
 mod text;
 mod token;
+mod wait;
 
 // The README's example runs as a doctest of its own; both READMEs show the same code, checked by tests/readme.rs.
 #[cfg(doctest)]
@@ -40,8 +45,10 @@ mod token;
 struct ReadmeDoctests;
 
 pub use digest::{same_hash, sha256_hex};
+pub use host::{TrustedHosts, bare_host};
 pub use menu::MenuItem;
 pub use pages::{Action, Obstacle, Pages, Refusal, Written};
 pub use secrets::{REMOVED, SecretNames, is_secret_name};
 pub use text::Text;
 pub use token::{NoRandomness, PlainSecret, random_token};
+pub use wait::seconds_to_wait;
