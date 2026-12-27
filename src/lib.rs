@@ -20,7 +20,6 @@
 //! - [`MenuItem`] is a package's page for the application's menu.
 //! - [`Text`], which only [`text!`] makes, is an English text that is the key of its translation, such as a
 //!   permission's label: a key by name doesn't compile.
-//! - [`messages!`] declares the messages a package answers with, each under a name to translate it by.
 //!
 //! The crate doesn't depend on `laravel-rust`, so it fits every framework version the packages are on. The sections
 //! below show each piece in detail.
@@ -30,14 +29,10 @@
 
 mod digest;
 mod menu;
-mod messages;
 mod pages;
 mod secrets;
 mod text;
 mod token;
-
-#[doc(hidden)]
-pub use messages::__private;
 
 // The README's example runs as a doctest of its own; both READMEs show the same code, checked by tests/readme.rs.
 #[cfg(doctest)]

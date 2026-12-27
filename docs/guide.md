@@ -10,9 +10,6 @@
 - **Stored tokens** are `Str::random(40)` and `hash('sha256', $token)` in Sanctum. Here drawing one is an error the
   request can answer, not a panic (the `laravel` crate exports only the panicking `str::random`), and the plain token
   can't reach a log line by accident.
-- **Translations** often go by their text in Laravel, `__('Unauthenticated.')`. Here every message has a name with the
-  package's prefix, made by `messages!` from its constant, so a reworded message keeps its translation and two packages'
-  names can't collide.
 - **A label to translate** is any string handed to `__()` in Laravel, and a key left over from before reads as a text.
   Here a package that shows a label takes a `Text`, which only `text!("…")` makes: a key by name doesn't compile, and a
   test of the application finds every text where it is spelled.
@@ -198,30 +195,6 @@ the macro, `pub use laravel_rust_support::{Text, text};`, so the application doe
 
 The crate doesn't depend on Laravel for Rust, so a `Text` doesn't translate itself: `lang::get!(text.english())` says it
 in the request's language. On a page it is the plain string it serializes to.
-
-# Messages
-
-```rust
-mod messages {
-    laravel_rust_support::messages! {
-        prefix = "api_tokens_";
-
-        /// The message of a `401`: the request carries no token, or one that doesn't work.
-        UNAUTHENTICATED = "Unauthenticated.";
-    }
-}
-
-assert_eq!(messages::MESSAGES, [("api_tokens_unauthenticated", "Unauthenticated.")]);
-```
-
-Every message becomes a `pub const` with its English text and an entry in `MESSAGES` under its name, the prefix and the
-constant's name in lowercase. An application translates them by these names, so a new message in an update shows up in
-its translations and a reworded one keeps its translation. Two messages with the same text, or a prefix with anything
-but ASCII letters, digits and `_`, don't compile.
-
-A package on Laravel for Rust 0.5 translates with the framework instead: plain constants, `lang::get!` and its own
-`lang/<locale>.json`, registered with `app.translations`. The macro stays until this author's packages have moved, and
-goes in a later version.
 
 # Limitations
 
