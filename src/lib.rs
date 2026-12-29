@@ -23,6 +23,7 @@
 //! - [`TrustedHosts`] is the hosts an application trusts besides its own, and the issuer it is under each of them;
 //!   [`bare_host`] writes a host as two are compared.
 //! - [`seconds_to_wait`] is the wait over a rate limit in whole seconds, as `Retry-After` gives it.
+//! - [`is_transaction_conflict`] tells a database error that running the transaction again may get past.
 //!
 //! The crate doesn't depend on `laravel-rust`, so it fits every framework version the packages are on. The sections
 //! below show each piece in detail.
@@ -30,6 +31,7 @@
 #![doc = include_str!("../docs/guide.md")]
 #![warn(missing_docs, missing_debug_implementations)]
 
+mod conflict;
 mod digest;
 mod host;
 mod menu;
@@ -44,6 +46,7 @@ mod wait;
 #[doc = include_str!("../README.md")]
 struct ReadmeDoctests;
 
+pub use conflict::is_transaction_conflict;
 pub use digest::{same_hash, sha256_hex};
 pub use host::{TrustedHosts, bare_host};
 pub use menu::MenuItem;

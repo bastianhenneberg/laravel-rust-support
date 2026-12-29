@@ -30,6 +30,8 @@ behoben wird. Es hat keinen Service-Provider, keine Routen und hängt nicht von 
 - **`TrustedHosts`, `bare_host`** sind die Hosts, denen eine Anwendung neben ihrem eigenen vertraut, und der Issuer,
   der sie unter jedem davon ist.
 - **`seconds_to_wait`** ist die Wartezeit an einem Rate-Limit in ganzen Sekunden, wie `Retry-After` sie nennt.
+- **`is_transaction_conflict`** erkennt einen Datenbankfehler, nach dem ein neuer Versuch der Transaktion gelingen kann,
+  etwa einen Deadlock.
 
 ## Schnellstart
 

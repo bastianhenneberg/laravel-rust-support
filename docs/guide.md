@@ -239,6 +239,29 @@ assert_eq!(seconds_to_wait(Duration::from_millis(1_001)), 2);
 §10.2.3](https://www.rfc-editor.org/rfc/rfc9110#section-10.2.3) takes whole seconds), so a message and its header name
 the same wait and neither invites a try that is still refused.
 
+# Conflicts between transactions
+
+```rust
+use laravel_rust_support::is_transaction_conflict;
+
+assert!(is_transaction_conflict(Some("40001"), None));
+assert!(is_transaction_conflict(Some("40001"), Some(1213)));
+assert!(!is_transaction_conflict(Some("23505"), None));
+```
+
+Two transactions that change the same rows at the same moment can end with the database giving up one of them. Nothing
+of that one is stored, so it can run again as a whole. `is_transaction_conflict` tells these errors from all others, by
+the codes the databases document:
+
+- PostgreSQL's SQLSTATE `40P01` and `40001` ([error codes](https://www.postgresql.org/docs/current/errcodes-appendix.html));
+- the error numbers 1020, 1205 and 1213 of [MySQL](https://dev.mysql.com/doc/mysql-errors/8.4/en/server-error-reference.html)
+  and [MariaDB](https://mariadb.com/docs/server/reference/error-codes/mariadb-error-code-reference);
+- SQLite's `SQLITE_BUSY` and `SQLITE_LOCKED` with their [extended codes](https://www.sqlite.org/rescode.html).
+
+They are the ones the framework's `db::transaction_with_attempts` runs a transaction again for. A package needs its own
+question only where it has to know that the attempts ran out. The crate doesn't depend on Laravel for Rust, so it takes
+the codes instead of the error: the `code` and `mysql_errno` of a `db::ServerError`.
+
 # Limitations
 
 - `Pages` writes through `std::fs` and relies on `rename` replacing a file in one step, as it does on Linux, macOS and

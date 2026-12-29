@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Added
+
+- `is_transaction_conflict`: whether a database error means that the transaction ran into another one at the same
+  moment, so that it may run again, by the codes of PostgreSQL, MySQL, MariaDB and SQLite. Three packages had a copy.
+
 ## 0.3.0 – 2026-12-27
 
 ### Added

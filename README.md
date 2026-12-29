@@ -27,6 +27,8 @@ service provider, no routes and no dependency on `laravel-rust`.
   name doesn't compile.
 - **`TrustedHosts`, `bare_host`** are the hosts an application trusts besides its own, and the issuer it is under each.
 - **`seconds_to_wait`** is the wait over a rate limit in whole seconds, as `Retry-After` gives it.
+- **`is_transaction_conflict`** tells a database error that running the transaction again may get past, such as a
+  deadlock.
 
 ## Quick start
 
